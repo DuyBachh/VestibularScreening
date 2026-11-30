@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Theo dõi mắt</title>
+<link rel="stylesheet" href="./camera.css">
+<main>
+  <header>
+    <h1 id="title">Theo dõi mắt</h1>
+    <p id="intro"></p>
+  </header>
+  <ol class="steps" id="steps" aria-label="Tiến trình bài kiểm tra">
+    <li aria-current="step">Chuẩn bị</li>
+    <li>Hiệu chỉnh</li>
+    <li>Đo mắt</li>
+  </ol>
+  <div class="stage" id="preview" hidden>
+    <video id="video" playsinline autoplay muted aria-hidden="true"></video>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+  </div>
+  <p id="quality" class="quality" hidden></p>
+  <div id="stimulus" class="stimulus" aria-hidden="true" hidden>
+    <div id="stripes" hidden></div>
+    <span id="target" data-position="center" hidden></span>
+  </div>
+  <div class="feedback">
+    <p id="status" role="status"></p>
+    <p id="calibration-status" role="status" hidden></p>
+    <progress id="progress" value="0" max="5" aria-label="Tiến độ hiệu chỉnh" hidden></progress>
+  </div>
+  <div class="actions">
+    <button id="calibrate" type="button" hidden></button>
+    <button id="pause" type="button" hidden></button>
+    <button id="start" type="button">Bật camera trước</button>
+    <button id="stop" type="button" hidden>Dừng camera</button>
+  </div>
+</main>
+<script type="module" src="./camera.mjs"></script>
+</html>

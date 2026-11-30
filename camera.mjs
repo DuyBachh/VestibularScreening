@@ -1,0 +1,422 @@
+import { cameraQuality } from './quality.mjs';
+import { calibrationIssue, calibrationPoint, calibrationPositions, eyePosition } from './calibration.mjs';
+import { cueSequence, protocols, stimulusAt } from './protocol.mjs';
+import { pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs';
+
+const version = '0.10.21';
+const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
+const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const video = document.querySelector('#video');
+const canvas = document.querySelector('#overlay');
+const drawing = canvas.getContext('2d');
+const target = document.querySelector('#target');
+const stimulus = document.querySelector('#stimulus');
+const stripes = document.querySelector('#stripes');
+const pause = document.querySelector('#pause');
+const preview = document.querySelector('#preview');
+const steps = document.querySelector('#steps');
+const progress = document.querySelector('#progress');
+const status = document.querySelector('#status');
+const quality = document.querySelector('#quality');
+const calibrate = document.querySelector('#calibrate');
+const calibrationStatus = document.querySelector('#calibration-status');
+const start = document.querySelector('#start');
+const stop = document.querySelector('#stop');
+const english = new URLSearchParams(location.search).get('lang') === 'en';
+const copy = (vi, en) => english ? en : vi;
+const requested = new URLSearchParams(location.search).get('test');
+const test = Object.hasOwn(protocols, requested) ? requested : 'horizontal-saccades';
+const [name, vi, en] = protocols[test];
+const anti = test === 'anti-saccade';
+const verticalTest = test === 'vertical-saccades';
+const transitions = anti || verticalTest || test === 'horizontal-saccades';
+const lightCanvas = document.createElement('canvas');
+lightCanvas.width = lightCanvas.height = 16;
+const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
+
+document.documentElement.lang = english ? 'en' : 'vi';
+document.querySelector('#title').textContent = name;
+document.querySelector('#intro').textContent = copy(vi, en);
+start.textContent = copy('Bật camera trước', 'Start front camera');
+stop.textContent = copy('Dừng camera', 'Stop camera');
+steps.setAttribute('aria-label', copy('Tiến trình bài kiểm tra', 'Test progress'));
+progress.setAttribute('aria-label', copy('Tiến độ hiệu chỉnh', 'Calibration progress'));
+const stepLabels = [copy('Chuẩn bị', 'Prepare'), copy('Hiệu chỉnh', 'Calibrate'), copy('Đo mắt', 'Measure')];
+for (const [index, step] of [...steps.children].entries()) step.textContent = stepLabels[index];
+function setStep(active) {
+  document.querySelector('main').dataset.step = String(active);
+  for (const [index, step] of [...steps.children].entries()) {
+    if (index === active) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  }
+}
+const idle = copy('Đặt điện thoại ngang tầm mắt, hướng mặt về phía có ánh sáng và bật camera trước.', 'Place your phone at eye level, face the light and start the front camera.');
+status.textContent = idle;
+
+let stream;
+let detector;
+let request;
+let generation = 0;
+
+function closeCamera(message = idle) {
+  generation++;
+  cancelAnimationFrame(request);
+  stream?.getTracks().forEach(track => track.stop());
+  stream = undefined;
+  video.srcObject = null;
+  detector?.close();
+  detector = undefined;
+  drawing?.clearRect(0, 0, canvas.width, canvas.height);
+  start.hidden = false;
+  start.disabled = false;
+  stop.hidden = true;
+  preview.hidden = true;
+  progress.hidden = true;
+  setStep(0);
+  status.hidden = false;
+  target.hidden = true;
+  stimulus.hidden = true;
+  stripes.hidden = true;
+  target.removeAttribute('style');
+  pause.hidden = true;
+  pause.onclick = null;
+  quality.hidden = true;
+  calibrate.hidden = true;
+  calibrate.onclick = null;
+  calibrationStatus.hidden = true;
+  status.textContent = message;
+}
+
+function sampleLight() {
+  if (!lightContext) return undefined;
+  const { videoWidth: width, videoHeight: height } = video;
+  let data;
+  try {
+    lightContext.drawImage(video, width / 4, height / 4, width / 2, height / 2, 0, 0, 16, 16);
+    ({ data } = lightContext.getImageData(0, 0, 16, 16));
+  } catch {
+    return undefined;
+  }
+  let total = 0;
+  for (let i = 0; i < data.length; i += 4) total += .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
+  return total / (16 * 16 * 255);
+}
+
+// The app calls this on blur or when returning from the background.
+window.stopEyeTracking = closeCamera;
+addEventListener('pagehide', () => closeCamera());
+document.addEventListener('visibilitychange', () => { if (document.hidden) closeCamera(); });
+stop.addEventListener('click', () => closeCamera());
+
+function iris(landmarks, indices, color) {
+  const ring = indices.map(index => landmarks?.[index]);
+  if (ring.some(point => !point || !(point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1))) return false;
+  const x = ring.reduce((sum, point) => sum + point.x, 0) / ring.length;
+  const y = ring.reduce((sum, point) => sum + point.y, 0) / ring.length;
+  drawing.strokeStyle = color;
+  drawing.lineWidth = 3;
+  drawing.beginPath();
+  drawing.arc(x * canvas.width, y * canvas.height, 6, 0, Math.PI * 2);
+  drawing.stroke();
+  return true;
+}
+
+start.addEventListener('click', async () => {
+  if (!navigator.mediaDevices?.getUserMedia || !drawing) {
+    status.textContent = copy('Màn này cần HTTPS và quyền camera trong Expo Go.', 'This screen needs HTTPS and camera access in Expo Go.');
+    return;
+  }
+  const current = ++generation;
+  start.disabled = true;
+  stop.hidden = false;
+  status.textContent = copy('Đang mở camera và tải mô hình…', 'Opening the camera and loading the model…');
+  let phase = 'permission';
+  try {
+    const camera = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
+    });
+    if (current !== generation) { camera.getTracks().forEach(track => track.stop()); return; }
+    stream = camera;
+    video.srcObject = stream;
+    camera.getVideoTracks().forEach(track => track.addEventListener('ended', () => {
+      if (current === generation) closeCamera();
+    }, { once: true }));
+    await video.play();
+    if (current !== generation) return;
+    phase = 'model';
+    const { FaceLandmarker, FilesetResolver } = await import(`${runtime}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${runtime}/wasm`);
+    if (current !== generation) return;
+    const task = await FaceLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath, delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1,
+    });
+    if (current !== generation) { task.close(); return; }
+    detector = task;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    preview.hidden = false;
+    status.textContent = copy('Đặt cả hai mắt trong khung. Nút hiệu chỉnh sẽ mở khi tín hiệu ổn định.', 'Keep both eyes in frame. Calibration will unlock when the signal is stable.');
+    start.hidden = true;
+    let last = -Infinity, lastMediaTime = -1, lastStatus = -Infinity;
+    let processed = 0;
+    let recent = [];
+    let lastLight;
+    let calibration;
+    let retry;
+    let measurement;
+    const directions = [
+      copy('Giữa', 'Center'), copy('Trái', 'Left'), copy('Phải', 'Right'),
+      copy('Trên', 'Up'), copy('Dưới', 'Down'),
+    ];
+    function showCalibrationStep(now) {
+      calibration.started = now;
+      calibration.lastSample = -Infinity;
+      calibration.samples = [];
+      calibration.vertical = [];
+      progress.value = calibrationPositions.length - calibration.pending.length;
+      target.removeAttribute('style');
+      target.hidden = false;
+      stripes.hidden = true;
+      const index = calibration.pending[0];
+      target.dataset.position = calibrationPositions[index];
+      calibrationStatus.textContent = copy(
+        `${directions[index]} · Giữ mắt ở chấm vàng đến khi chấm đổi chỗ.`,
+        `${directions[index]} · Keep looking at the yellow dot until it moves.`,
+      );
+    }
+    function finishCalibration(passed, now, message) {
+      const points = calibration.points;
+      const calibrationCenterY = calibration.centerY;
+      calibration = undefined;
+      progress.hidden = true;
+      setStep(passed ? 2 : 1);
+      if (!passed) stimulus.hidden = true;
+      calibrate.disabled = false;
+      calibrate.textContent = retry
+        ? copy('Thử lại điểm còn thiếu', 'Retry remaining points')
+        : copy('Hiệu chỉnh lại', 'Calibrate again');
+      calibrationStatus.textContent = passed
+        ? copy('Hiệu chỉnh đạt · Nhìn vào giữa. Bài đo sẽ tự bắt đầu.', 'Calibration passed · Look at the center. The test will start automatically.')
+        : message;
+      if (passed) {
+        target.dataset.position = 'center';
+        calibrate.disabled = true;
+        const time = now + 2200;
+        measurement = { points, centerY: calibrationCenterY, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
+          sequence: transitions ? cueSequence(test) : [], phases: [] };
+        pause.hidden = false;
+        pause.textContent = copy('Tạm dừng', 'Pause');
+      }
+    }
+    function advanceMeasurement(now) {
+      const run = measurement;
+      if (run.pausedAt !== undefined || now < run.start) return;
+      const elapsed = now - run.start;
+      const cue = stimulusAt(test, elapsed, run.sequence);
+      if (transitions && run.cue !== undefined && run.cueIndex !== cue?.cue && (!anti || run.position !== 'center')) {
+        const target = anti ? run.position === 'left' ? 'right' : 'left' : run.position;
+        const from = verticalTest && run.from === 'center' ? run.centerY : run.points[anti ? 'center' : run.from];
+        const to = verticalTest && target === 'center' ? run.centerY : run.points[target];
+        run.results.push(scoreTransition(run.samples, run.cue, from, to, anti));
+      }
+      if (!cue) {
+        const valid = run.results.filter(Boolean).map(item => item.latency).sort((a, b) => a - b);
+        const count = valid.length;
+        const median = count >= 3 ? Math.round((valid[Math.floor((count - 1) / 2)] + valid[Math.floor(count / 2)]) / 2) : null;
+        const coverage = run.total ? Math.round(100 * run.trace.length / run.total) : 0;
+        const metrics = transitions ? transitionMetrics(run.results, anti)
+          : test === 'smooth-pursuit' ? pursuitMetrics(run.trace, run.points, stimulusAt)
+          : Object.fromEntries(Array.from({ length: test === 'okn' ? 2 : 5 }, (_, index) => {
+            const phase = run.phases[index];
+            return [`hold${index}`, phase?.total ? Math.round(100 * phase.valid / phase.total) : null];
+          }));
+        const trace = [];
+        for (const sample of run.trace) {
+          const bin = Math.floor(sample.time / 500);
+          if (trace.at(-1)?.[0] === bin) continue;
+          trace.push([bin, Math.round(sample.x * 1000), Math.round(sample.y * 1000)]);
+        }
+        const qualityResult = copy(`Hoàn tất · ${coverage}% mẫu theo dõi hợp lệ.`, `Complete · ${coverage}% valid tracking samples.`);
+        const outcome = !transitions ? qualityResult : median !== null
+          ? copy(`Độ trễ trung vị ước tính ${median} ms · ${count}/${run.results.length} lượt hợp lệ.`, `Estimated median latency ${median} ms · ${count}/${run.results.length} valid cues.`)
+          : copy(`Chưa đủ tín hiệu để tính độ trễ · ${count}/${run.results.length} lượt hợp lệ.`, `Insufficient signal to estimate latency · ${count}/${run.results.length} valid cues.`);
+        measurement = undefined;
+        closeCamera(outcome);
+        window.ReactNativeWebView?.postMessage(JSON.stringify({
+          type: 'eye-result', test, total: run.total, valid: run.trace.length,
+          latencyMs: median, validCues: count, cues: run.results.length, trace, metrics,
+        }));
+        return;
+      }
+      target.hidden = cue.stripes !== undefined;
+      stripes.hidden = cue.stripes === undefined;
+      if (cue.stripes !== undefined) stripes.style.backgroundPositionX = `${cue.stripes}px`;
+      else {
+        target.style.left = `${cue.x}%`;
+        target.style.top = `${cue.y}%`;
+      }
+      run.phase = test === 'okn' ? cue.phase : test === 'gaze-evoked' ? cue.cue : undefined;
+      if (transitions && cue.cue !== run.cueIndex) {
+        run.from = run.position;
+        run.position = cue.position;
+        run.cueIndex = cue.cue;
+        run.cue = now;
+        run.samples = [];
+      }
+      const second = Math.floor(elapsed / 1000);
+      if (run.second !== second) {
+        run.second = second;
+        const duration = test === 'anti-saccade' ? 45 : 60;
+        calibrationStatus.textContent = copy(`Đang đo · ${duration - second} giây còn lại`, `Measuring · ${duration - second} seconds left`);
+      }
+    }
+    pause.onclick = () => {
+      if (!measurement) return;
+      const now = performance.now();
+      if (measurement.pausedAt === undefined) {
+        measurement.pausedAt = now;
+        measurement.samples = [];
+        measurement.cue = undefined;
+        target.hidden = true;
+        stripes.hidden = true;
+        pause.textContent = copy('Tiếp tục', 'Resume');
+        calibrationStatus.textContent = copy('Đã tạm dừng', 'Paused');
+      } else {
+        measurement.start += now - measurement.pausedAt;
+        measurement.pausedAt = undefined;
+        measurement.second = undefined;
+        pause.textContent = copy('Tạm dừng', 'Pause');
+      }
+    };
+    calibrate.hidden = false;
+    calibrate.disabled = true;
+    calibrate.textContent = copy('Hiệu chỉnh 5 điểm', 'Calibrate 5 points');
+    calibrate.onclick = () => {
+      calibrate.disabled = true;
+      calibrationStatus.hidden = false;
+      status.hidden = true;
+      stimulus.hidden = false;
+      progress.hidden = false;
+      setStep(1);
+      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {} };
+      retry = undefined;
+      showCalibrationStep(performance.now());
+    };
+    function frame(now) {
+      if (current !== generation) return;
+      try {
+        if (calibration && now - calibration.started >= 7000) {
+          const direction = directions[calibration.pending[0]];
+          retry = calibration;
+          finishCalibration(false, now, copy(
+            `Điểm ${direction.toLowerCase()} chưa đủ mẫu. Giữ cả hai mắt trong khung rồi thử lại điểm này.`,
+            `${direction} needs more samples. Keep both eyes in frame, then retry this point.`,
+          ));
+        }
+        if (measurement) advanceMeasurement(now);
+        if (current !== generation) return;
+        if (video.readyState >= 2 && video.currentTime !== lastMediaTime && now - last >= 65) {
+          last = now;
+          lastMediaTime = video.currentTime;
+          const { faceLandmarks } = detector.detectForVideo(video, now);
+          drawing.clearRect(0, 0, canvas.width, canvas.height);
+          const left = iris(faceLandmarks[0], [474, 475, 476, 477], '#68f7a6');
+          const right = iris(faceLandmarks[0], [469, 470, 471, 472], '#ffb35d');
+          if (processed % 3 === 0) lastLight = sampleLight();
+          recent.push({ time: now, both: left && right, light: lastLight, anchor: faceLandmarks[0]?.[168] });
+          recent = recent.filter(sample => now - sample.time <= 1000);
+          processed++;
+          const live = cameraQuality(recent, now);
+          const x = eyePosition(faceLandmarks[0]);
+          const y = eyePosition(faceLandmarks[0], true);
+          const anchor = faceLandmarks[0]?.[168];
+          if (measurement && now >= measurement.start && measurement.pausedAt === undefined) {
+            const valid = live.stable && left && right && Number.isFinite(x) && Number.isFinite(y);
+            measurement.total++;
+            if (valid) measurement.trace.push({ time: now - measurement.start, x, y });
+            if (measurement.phase !== undefined) {
+              const phase = measurement.phases[measurement.phase] ??= { total: 0, valid: 0 };
+              phase.total++;
+              if (valid) phase.valid++;
+            }
+            if (transitions && now > measurement.cue) measurement.samples.push({
+              time: now,
+              value: valid ? verticalTest ? y : x : NaN,
+            });
+          }
+          if (calibration) {
+            if (calibration.anchor && anchor && Math.hypot(anchor.x - calibration.anchor.x, anchor.y - calibration.anchor.y) > .06) {
+              retry = undefined;
+              finishCalibration(false, now, copy(
+                'Vị trí khuôn mặt đã đổi. Căn lại cả hai mắt trong khung rồi hiệu chỉnh lại từ đầu.',
+                'Your face changed position. Put both eyes back in frame and restart calibration.',
+              ));
+            }
+          }
+          if (calibration) {
+            if (live.moved || live.dark || now - calibration.lastSample > 350) {
+              calibration.samples.length = 0;
+              calibration.vertical.length = 0;
+            }
+            const index = calibration.pending[0];
+            const value = index >= 3 ? y : x;
+            if (live.stable && left && right && Number.isFinite(value) && now - calibration.started >= 800) {
+              calibration.lastSample = now;
+              calibration.samples.push(value);
+              if (index === 0) calibration.vertical.push(y);
+              if (calibration.samples.length >= 9) {
+                const point = calibrationPoint(calibration.samples);
+                const centerY = index === 0 && calibration.vertical.every(Number.isFinite)
+                  ? calibrationPoint(calibration.vertical) : null;
+                if (point === null || (index === 0 && centerY === null)) {
+                  calibration.samples.shift();
+                  calibration.vertical.shift();
+                } else {
+                  if (centerY !== null) calibration.centerY = centerY;
+                  calibration.anchor ??= anchor;
+                  calibration.points[calibrationPositions[index]] = point;
+                  calibration.pending.shift();
+                  if (!calibration.pending.length) {
+                    const issue = calibrationIssue(calibration.points, calibration.centerY);
+                    const hint = {
+                      horizontal: copy('Chưa phân biệt được trái và phải. Nhìn thẳng vào chấm ở từng mép bằng mắt, giữ mũi hướng về camera.', 'Left and right could not be distinguished. Look directly at each edge target while keeping your nose facing the camera.'),
+                      vertical: copy('Chưa phân biệt được trên và dưới. Giữ cằm yên, nhìn lên hoặc xuống bằng mắt và giữ thấy rõ mống mắt.', 'Up and down could not be distinguished. Keep your chin still and look up or down with your eyes while keeping your irises visible.'),
+                      both: copy('Chưa phân biệt được cả hai trục. Cố định điện thoại và chỉ đưa mắt đến từng chấm vàng.', 'Neither axis could be distinguished. Keep the phone steady and move only your eyes to each yellow dot.'),
+                    };
+                    if (issue) {
+                      calibration.pending = issue === 'horizontal' ? [0, 1, 2]
+                        : issue === 'vertical' ? [0, 3, 4] : [0, 1, 2, 3, 4];
+                      retry = calibration;
+                    }
+                    finishCalibration(!issue, now, issue ? hint[issue] : undefined);
+                  } else showCalibrationStep(now);
+                }
+              }
+            }
+          } else {
+            calibrate.disabled = Boolean(measurement) || !live.stable;
+          }
+          if (now - lastStatus >= 500) {
+            lastStatus = now;
+            quality.hidden = false;
+            quality.dataset.stable = String(live.stable);
+            const label = live.dark ? copy('Ảnh tối. Thử chiếu sáng đều vào mặt.', 'The image is dark. Try lighting your face evenly.')
+              : live.moved ? copy('Khuôn mặt dịch chuyển trong ảnh. Giữ yên đầu và điện thoại.', 'Your face moved in the image. Keep your head and phone steady.')
+              : live.stable ? copy('Tín hiệu ổn định', 'Signal stable')
+              : copy('Chưa đủ tín hiệu. Đặt cả hai mắt vào khung hình.', 'Signal is incomplete. Keep both eyes in view.');
+            quality.textContent = label;
+          }
+        }
+        if (current === generation) request = requestAnimationFrame(frame);
+      } catch {
+        closeCamera(copy('MediaPipe không xử lý được khung camera.', 'MediaPipe could not process the camera frame.'));
+      }
+    }
+    request = requestAnimationFrame(frame);
+  } catch {
+    if (current === generation) closeCamera(phase === 'permission'
+      ? copy('Không mở được camera. Kiểm tra quyền camera của Expo Go.', 'Could not start the camera. Check camera permission for Expo Go.')
+      : copy('Không tải được MediaPipe. Kiểm tra mạng hoặc thử mở bằng Safari.', 'Could not load MediaPipe. Check the connection or try Safari.'));
+  }
+});
+
