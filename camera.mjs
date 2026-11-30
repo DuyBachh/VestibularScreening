@@ -1,7 +1,7 @@
 import { cameraQuality } from './quality.mjs';
 import { calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition } from './calibration.mjs?v=3';
-import { cueSequence, protocols, stimulusAt } from './protocol.mjs';
-import { pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=2';
+import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
+import { oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=4';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -204,7 +204,7 @@ start.addEventListener('click', async () => {
         calibrate.disabled = true;
         const time = now + 2200;
         measurement = { points, centerY: calibrationCenterY, verticalEye, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
-          sequence: transitions ? cueSequence(test) : [], phases: [] };
+          sequence: transitions ? cueSequence(test) : [], phases: [], stimulusWidth: stimulus.clientWidth };
         pause.hidden = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
       }
@@ -231,6 +231,7 @@ start.addEventListener('click', async () => {
             const phase = run.phases[index];
             return [`hold${index}`, phase?.total ? Math.round(100 * phase.valid / phase.total) : null];
           }));
+        if (test === 'okn') Object.assign(metrics, oknMetrics(run.trace, run.points, run.resized ? 0 : run.stimulusWidth, OKN_SPEED_PX_S, OKN_REVERSAL_MS));
         const trace = [];
         for (const sample of run.trace) {
           const bin = Math.floor(sample.time / 500);
@@ -342,6 +343,7 @@ start.addEventListener('click', async () => {
             const usable = eye == null ? live.stable && left && right : singleReady(eye) && eyesVisible[eye];
             const valid = usable && Number.isFinite(x) && Number.isFinite(y);
             measurement.total++;
+            if (test === 'okn' && Math.abs(stimulus.clientWidth - measurement.stimulusWidth) > 5) measurement.resized = true;
             if (valid) measurement.trace.push({ time: now - measurement.start, x, y });
             if (measurement.phase !== undefined) {
               const phase = measurement.phases[measurement.phase] ??= { total: 0, valid: 0 };

@@ -7,6 +7,9 @@ export const protocols = {
   okn: ['Optokinetic Nystagmus', 'Quan sát tự nhiên các dải đang dịch chuyển.', 'Watch the moving stripes naturally.'],
 };
 
+export const OKN_SPEED_PX_S = 30;
+export const OKN_REVERSAL_MS = 30000;
+
 export function cueSequence(id, random = Math.random) {
   const axis = id === 'vertical-saccades' ? ['up', 'down', 'center'] : ['left', 'right', 'center'];
   const cues = [];
@@ -26,7 +29,7 @@ export function stimulusAt(id, elapsed, sequence = []) {
   const duration = id === 'anti-saccade' ? 45000 : 60000;
   if (elapsed >= duration) return null;
   if (id === 'smooth-pursuit') return { x: 15 + 70 * (1 - Math.abs((elapsed % 6000) / 3000 - 1)), y: 50, leg: Math.floor(elapsed / 3000) };
-  if (id === 'okn') return { stripes: 30 * (elapsed <= 30000 ? elapsed : 60000 - elapsed) / 1000, phase: elapsed < 30000 ? 0 : 1 };
+  if (id === 'okn') return { stripes: OKN_SPEED_PX_S * (elapsed <= OKN_REVERSAL_MS ? elapsed : duration - elapsed) / 1000, phase: elapsed < OKN_REVERSAL_MS ? 0 : 1 };
   const cue = id === 'gaze-evoked' ? Math.floor(elapsed / 12000) : sequence.findLastIndex(event => event.start <= elapsed);
   const position = id === 'gaze-evoked' ? gaze[cue] : sequence[cue]?.position ?? 'center';
   const [x, y] = points[position];
