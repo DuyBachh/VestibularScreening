@@ -1,9 +1,9 @@
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 const rounded = value => value === null ? null : Math.round(value * 100) / 100;
 
-export function scoreTransition(samples, cue, from, to, anti = false) {
+export function scoreTransition(samples, cue, from, to, anti = false, minSpan = .015) {
   const span = to - from;
-  if (!Number.isFinite(span) || Math.abs(span) < .015) return null;
+  if (!Number.isFinite(span) || Math.abs(span) < minSpan) return null;
   const usable = samples.filter(({ time }) => time >= cue && time - cue <= 1000);
   const progress = value => (value - from) / span;
   let response;

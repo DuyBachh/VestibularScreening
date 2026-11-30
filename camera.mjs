@@ -1,7 +1,7 @@
 import { cameraQuality } from './quality.mjs';
-import { calibrationIssue, calibrationPoint, calibrationPositions, eyePosition } from './calibration.mjs';
+import { calibrationIssue, calibrationPoint, calibrationPositions, eyePosition } from './calibration.mjs?v=2';
 import { cueSequence, protocols, stimulusAt } from './protocol.mjs';
-import { pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs';
+import { pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=2';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -170,7 +170,6 @@ start.addEventListener('click', async () => {
     ];
     function showCalibrationStep(now) {
       calibration.started = now;
-      calibration.lastSample = -Infinity;
       calibration.samples = [];
       calibration.vertical = [];
       progress.value = calibrationPositions.length - calibration.pending.length;
@@ -217,7 +216,7 @@ start.addEventListener('click', async () => {
         const target = anti ? run.position === 'left' ? 'right' : 'left' : run.position;
         const from = verticalTest && run.from === 'center' ? run.centerY : run.points[anti ? 'center' : run.from];
         const to = verticalTest && target === 'center' ? run.centerY : run.points[target];
-        run.results.push(scoreTransition(run.samples, run.cue, from, to, anti));
+        run.results.push(scoreTransition(run.samples, run.cue, from, to, anti, verticalTest ? .007 : .015));
       }
       if (!cue) {
         const valid = run.results.filter(Boolean).map(item => item.latency).sort((a, b) => a - b);
@@ -298,14 +297,14 @@ start.addEventListener('click', async () => {
       stimulus.hidden = false;
       progress.hidden = false;
       setStep(1);
-      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {} };
+      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {}, noise: {} };
       retry = undefined;
       showCalibrationStep(performance.now());
     };
     function frame(now) {
       if (current !== generation) return;
       try {
-        if (calibration && now - calibration.started >= 7000) {
+        if (calibration && now - calibration.started >= 10000) {
           const direction = directions[calibration.pending[0]];
           retry = calibration;
           finishCalibration(false, now, copy(
@@ -327,6 +326,7 @@ start.addEventListener('click', async () => {
           recent = recent.filter(sample => now - sample.time <= 1000);
           processed++;
           const live = cameraQuality(recent, now);
+          const readyForCalibration = live.count >= 4 && live.coverage >= .65 && !live.moved && !live.dark;
           const x = eyePosition(faceLandmarks[0]);
           const y = eyePosition(faceLandmarks[0], true);
           const anchor = faceLandmarks[0]?.[168];
@@ -344,8 +344,10 @@ start.addEventListener('click', async () => {
               value: valid ? verticalTest ? y : x : NaN,
             });
           }
+          const shifted = calibration?.anchor && anchor && Math.hypot(anchor.x - calibration.anchor.x, anchor.y - calibration.anchor.y) > .06;
           if (calibration) {
-            if (calibration.anchor && anchor && Math.hypot(anchor.x - calibration.anchor.x, anchor.y - calibration.anchor.y) > .06) {
+            calibration.shiftedSince = shifted ? calibration.shiftedSince ?? now : undefined;
+            if (shifted && now - calibration.shiftedSince >= 450) {
               retry = undefined;
               finishCalibration(false, now, copy(
                 'Vị trí khuôn mặt đã đổi. Căn lại cả hai mắt trong khung rồi hiệu chỉnh lại từ đầu.',
@@ -354,30 +356,35 @@ start.addEventListener('click', async () => {
             }
           }
           if (calibration) {
-            if (live.moved || live.dark || now - calibration.lastSample > 350) {
+            if (live.moved || live.dark || shifted) {
               calibration.samples.length = 0;
               calibration.vertical.length = 0;
+              progress.value = calibrationPositions.length - calibration.pending.length;
             }
             const index = calibration.pending[0];
             const value = index >= 3 ? y : x;
-            if (live.stable && left && right && Number.isFinite(value) && now - calibration.started >= 800) {
-              calibration.lastSample = now;
-              calibration.samples.push(value);
-              if (index === 0) calibration.vertical.push(y);
-              if (calibration.samples.length >= 9) {
+            if (readyForCalibration && !shifted && left && right && Number.isFinite(value) && (index !== 0 || Number.isFinite(y)) && now - calibration.started >= 700) {
+              calibration.samples.push({ time: now, value });
+              calibration.samples = calibration.samples.filter(sample => now - sample.time <= 1600).slice(-12);
+              if (index === 0) {
+                calibration.vertical.push({ time: now, value: y });
+                calibration.vertical = calibration.vertical.filter(sample => now - sample.time <= 1600).slice(-12);
+              }
+              progress.value = calibrationPositions.length - calibration.pending.length + Math.min(.95, calibration.samples.length / 8);
+              if (calibration.samples.length >= 6) {
                 const point = calibrationPoint(calibration.samples);
-                const centerY = index === 0 && calibration.vertical.every(Number.isFinite)
-                  ? calibrationPoint(calibration.vertical) : null;
-                if (point === null || (index === 0 && centerY === null)) {
-                  calibration.samples.shift();
-                  calibration.vertical.shift();
-                } else {
-                  if (centerY !== null) calibration.centerY = centerY;
+                const centerY = index === 0 ? calibrationPoint(calibration.vertical) : null;
+                if (point && (index !== 0 || centerY)) {
+                  if (centerY) {
+                    calibration.centerY = centerY.value;
+                    calibration.noise.centerY = centerY.noise;
+                  }
                   calibration.anchor ??= anchor;
-                  calibration.points[calibrationPositions[index]] = point;
+                  calibration.points[calibrationPositions[index]] = point.value;
+                  calibration.noise[calibrationPositions[index]] = point.noise;
                   calibration.pending.shift();
                   if (!calibration.pending.length) {
-                    const issue = calibrationIssue(calibration.points, calibration.centerY);
+                    const issue = calibrationIssue(calibration.points, calibration.centerY, calibration.noise, test);
                     const hint = {
                       horizontal: copy('Chưa phân biệt được trái và phải. Nhìn thẳng vào chấm ở từng mép bằng mắt, giữ mũi hướng về camera.', 'Left and right could not be distinguished. Look directly at each edge target while keeping your nose facing the camera.'),
                       vertical: copy('Chưa phân biệt được trên và dưới. Giữ cằm yên, nhìn lên hoặc xuống bằng mắt và giữ thấy rõ mống mắt.', 'Up and down could not be distinguished. Keep your chin still and look up or down with your eyes while keeping your irises visible.'),
@@ -394,7 +401,7 @@ start.addEventListener('click', async () => {
               }
             }
           } else {
-            calibrate.disabled = Boolean(measurement) || !live.stable;
+            calibrate.disabled = Boolean(measurement) || !readyForCalibration;
           }
           if (now - lastStatus >= 500) {
             lastStatus = now;
@@ -402,7 +409,7 @@ start.addEventListener('click', async () => {
             quality.dataset.stable = String(live.stable);
             const label = live.dark ? copy('Ảnh tối. Thử chiếu sáng đều vào mặt.', 'The image is dark. Try lighting your face evenly.')
               : live.moved ? copy('Khuôn mặt dịch chuyển trong ảnh. Giữ yên đầu và điện thoại.', 'Your face moved in the image. Keep your head and phone steady.')
-              : live.stable ? copy('Tín hiệu ổn định', 'Signal stable')
+              : (measurement ? live.stable : readyForCalibration) ? copy('Tín hiệu ổn định', 'Signal stable')
               : copy('Chưa đủ tín hiệu. Đặt cả hai mắt vào khung hình.', 'Signal is incomplete. Keep both eyes in view.');
             quality.textContent = label;
           }

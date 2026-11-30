@@ -13,22 +13,28 @@ export function eyePosition(landmarks, vertical = false) {
   return ratios.every(value => vertical ? Math.abs(value) <= .5 : value >= 0 && value <= 1) ? (ratios[0] + ratios[1]) / 2 : NaN;
 }
 
+const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+
 export function calibrationPoint(samples) {
-  if (samples.length < 6) return null;
-  const sorted = [...samples].sort((a, b) => a - b);
-  if (sorted.at(-2) - sorted[1] > .035) return null;
-  return sorted[Math.floor(sorted.length / 2)];
+  if (samples.length < 6 || samples.at(-1).time - samples[0].time < 420) return null;
+  const values = samples.map(sample => sample.value);
+  const value = median(values);
+  const noise = median(values.map(sample => Math.abs(sample - value)));
+  const inliers = values.filter(sample => Math.abs(sample - value) <= .025);
+  if (inliers.length < values.length * .8 || noise > .01) return null;
+  return { value, noise };
 }
 
-export function calibrationIssue(points, centerY) {
+export function calibrationIssue(points, centerY, noise, test) {
   const { left, center, right } = points;
   const leftGap = center - left, rightGap = right - center;
   const upGap = centerY - points.up, downGap = points.down - centerY;
-  const horizontal = Math.abs(right - left) >= .05 && Math.abs(leftGap) >= .02 &&
-    Math.abs(rightGap) >= .02 && Math.sign(leftGap) === Math.sign(rightGap);
-  // Eye travel can be asymmetric around center, especially between looking up and down.
-  const vertical = Math.abs(points.down - points.up) >= .016 && Math.abs(upGap) >= .004 &&
-    Math.abs(downGap) >= .004 && Math.sign(upGap) === Math.sign(downGap);
+  const horizontalFloor = Math.max(.015, 3 * Math.max(noise.center, noise.left, noise.right));
+  const verticalFloor = Math.max(.007, 3 * Math.max(noise.centerY, noise.up, noise.down));
+  const horizontal = test === 'vertical-saccades' || (Math.abs(leftGap) >= horizontalFloor &&
+    Math.abs(rightGap) >= horizontalFloor && Math.sign(leftGap) === Math.sign(rightGap));
+  const vertical = test !== 'vertical-saccades' && test !== 'gaze-evoked' || (Math.abs(upGap) >= verticalFloor &&
+    Math.abs(downGap) >= verticalFloor && Math.sign(upGap) === Math.sign(downGap));
   if (!horizontal && !vertical) return 'both';
   if (!horizontal) return 'horizontal';
   if (!vertical) return 'vertical';
