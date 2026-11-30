@@ -66,6 +66,41 @@ export function pursuitMetrics(trace, points, stimulusAt) {
   return { pursuitGain: rounded(mean(gains)), trackingVelocity: rounded(mean(speeds)) };
 }
 
+/** Count well-sampled, rapid movements that close an existing lag behind the dot. */
+export function countCatchUpSaccades(trace, points, stimulusAt, durationMs) {
+  const span = points.right - points.left;
+  if (!Number.isFinite(span) || Math.abs(span) < .03) return null;
+  const observed = [0, 0];
+  let count = 0, lastEvent = -Infinity;
+  const position = point => (point.x - points.left) / span;
+  const target = cue => (cue.x - 8) / 84;
+  for (let i = 1; i + 1 < trace.length; i++) {
+    const previous = trace[i - 1], current = trace[i], next = trace[i + 1];
+    const dt = current.time - previous.time, confirmDt = next.time - current.time;
+    if (dt < 35 || dt > 145 || confirmDt < 35 || confirmDt > 145) continue;
+    const before = stimulusAt('smooth-pursuit', previous.time);
+    const cue = stimulusAt('smooth-pursuit', current.time);
+    const after = stimulusAt('smooth-pursuit', next.time);
+    if (!after || !cue || !before || before.leg !== after.leg ||
+        previous.time % 3000 < 250 || next.time % 3000 > 2750) continue;
+    const direction = Math.sign(cue.x - before.x);
+    observed[direction > 0 ? 0 : 1] += dt;
+    const lag = (target(before) - position(previous)) * direction;
+    const previousError = Math.abs(target(before) - position(previous));
+    const error = Math.abs(target(cue) - position(current));
+    const confirmedError = Math.abs(target(after) - position(next));
+    const travel = (position(current) - position(previous)) * direction;
+    const targetTravel = Math.abs(target(cue) - target(before));
+    if (lag < .06 || travel < Math.max(.07, targetTravel * 2.8) ||
+        previousError - error < .04 || confirmedError > previousError - .03 ||
+        current.time - lastEvent < 220) continue;
+    count++;
+    lastEvent = current.time;
+  }
+  const minObservedPerDirection = durationMs * .22;
+  return observed.every(time => time >= minObservedPerDirection) ? count : null;
+}
+
 /** Engineering estimate from horizontal slow slopes followed by visible return movements. */
 export function oknMetrics(trace, points, width, stripeSpeed, reversalMs) {
   const span = points.right - points.left;

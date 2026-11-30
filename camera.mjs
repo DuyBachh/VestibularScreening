@@ -1,7 +1,7 @@
 import { cameraQuality } from './quality.mjs';
 import { calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition } from './calibration.mjs?v=3';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
-import { gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=5';
+import { countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=6';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -235,6 +235,7 @@ start.addEventListener('click', async () => {
           }));
         if (test === 'okn') Object.assign(metrics, oknMetrics(run.trace, run.points, run.resized ? 0 : run.stimulusWidth, OKN_SPEED_PX_S, OKN_REVERSAL_MS));
         if (test === 'gaze-evoked') Object.assign(metrics, gazeMetrics(run.trace, run.gazePoints, run.centerY));
+        if (test === 'smooth-pursuit') metrics.correctiveSaccades = countCatchUpSaccades(run.trace, run.points, stimulusAt, 60000);
         const trace = [];
         for (const sample of run.trace) {
           const bin = Math.floor(sample.time / 500);
