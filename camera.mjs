@@ -1,7 +1,7 @@
 import { cameraQuality } from './quality.mjs';
 import { calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition } from './calibration.mjs?v=3';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
-import { oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=4';
+import { gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=5';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -173,6 +173,7 @@ start.addEventListener('click', async () => {
       calibration.started = now;
       calibration.samples = [];
       calibration.vertical = [[], []];
+      calibration.horizontalEyes = [[], []];
       progress.value = calibrationPositions.length - calibration.pending.length;
       target.removeAttribute('style');
       target.hidden = false;
@@ -188,6 +189,7 @@ start.addEventListener('click', async () => {
       const points = calibration.points;
       const calibrationCenterY = calibration.centerY;
       const verticalEye = calibration.verticalEye;
+      const gazePoints = calibration.gazePoints;
       calibration = undefined;
       progress.hidden = true;
       setStep(passed ? 2 : 1);
@@ -203,7 +205,7 @@ start.addEventListener('click', async () => {
         target.dataset.position = 'center';
         calibrate.disabled = true;
         const time = now + 2200;
-        measurement = { points, centerY: calibrationCenterY, verticalEye, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
+        measurement = { points, centerY: calibrationCenterY, verticalEye, gazePoints, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
           sequence: transitions ? cueSequence(test) : [], phases: [], stimulusWidth: stimulus.clientWidth };
         pause.hidden = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
@@ -232,6 +234,7 @@ start.addEventListener('click', async () => {
             return [`hold${index}`, phase?.total ? Math.round(100 * phase.valid / phase.total) : null];
           }));
         if (test === 'okn') Object.assign(metrics, oknMetrics(run.trace, run.points, run.resized ? 0 : run.stimulusWidth, OKN_SPEED_PX_S, OKN_REVERSAL_MS));
+        if (test === 'gaze-evoked') Object.assign(metrics, gazeMetrics(run.trace, run.gazePoints, run.centerY));
         const trace = [];
         for (const sample of run.trace) {
           const bin = Math.floor(sample.time / 500);
@@ -300,7 +303,7 @@ start.addEventListener('click', async () => {
       stimulus.hidden = false;
       progress.hidden = false;
       setStep(1);
-      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {}, noise: {}, eyePoints: [{}, {}] };
+      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {}, noise: {}, eyePoints: [{}, {}], horizontalPoints: [{}, {}] };
       retry = undefined;
       showCalibrationStep(performance.now());
     };
@@ -370,6 +373,7 @@ start.addEventListener('click', async () => {
             if (live.moved || live.dark || shifted) {
               calibration.samples.length = 0;
               calibration.vertical = [[], []];
+              calibration.horizontalEyes = [[], []];
               progress.value = calibrationPositions.length - calibration.pending.length;
             }
             const index = calibration.pending[0];
@@ -377,7 +381,12 @@ start.addEventListener('click', async () => {
               const position = calibrationPositions[index];
               const add = (samples, value) => (Number.isFinite(value) ? [...samples, { time: now, value }] : samples)
                 .filter(sample => now - sample.time <= 1600).slice(-12);
-              if (index < 3 && readyForCalibration && left && right) calibration.samples = add(calibration.samples, horizontal);
+              if (index < 3 && readyForCalibration && left && right) {
+                calibration.samples = add(calibration.samples, horizontal);
+                if (test === 'gaze-evoked') calibration.horizontalEyes = calibration.horizontalEyes.map(
+                  (samples, eye) => add(samples, eyePosition(faceLandmarks[0], false, eye)),
+                );
+              }
               if (index === 0 || index >= 3) calibration.vertical = calibration.vertical.map((samples, eye) => add(samples, vertical[eye]));
               const point = calibrationPoint(calibration.samples);
               const estimates = calibration.vertical.map(calibrationPoint);
@@ -393,6 +402,9 @@ start.addEventListener('click', async () => {
                   if (point) {
                     calibration.points[position] = point.value;
                     calibration.noise[position] = point.noise;
+                    if (test === 'gaze-evoked') calibration.horizontalEyes.forEach((samples, eye) => {
+                      calibration.horizontalPoints[eye][position] = calibrationPoint(samples)?.value;
+                    });
                   }
                   calibration.pending.shift();
                   if (!calibration.pending.length) {
@@ -406,6 +418,7 @@ start.addEventListener('click', async () => {
                         calibration.points[direction] = values[direction].value;
                         calibration.noise[direction] = values[direction].noise;
                       }
+                      calibration.gazePoints = { ...calibration.points, ...calibration.horizontalPoints[eye] };
                     } else {
                       calibration.verticalEye = null;
                       calibration.centerY = undefined;

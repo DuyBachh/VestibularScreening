@@ -110,3 +110,60 @@ export function oknMetrics(trace, points, width, stripeSpeed, reversalMs) {
     asymmetry: bilateral ? rounded(100 * Math.abs(right - left) / (right + left)) : null,
   };
 }
+
+const middle = values => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2;
+};
+
+/** Estimate repeating inward drift and fast outward returns during each eccentric hold. */
+export function gazeMetrics(trace, points, centerY) {
+  const holds = [
+    { axis: 'x', center: points.center, target: points.left },
+    { axis: 'x', center: points.center, target: points.right },
+    { axis: 'y', center: centerY, target: points.up },
+    { axis: 'y', center: centerY, target: points.down },
+  ];
+  const estimates = holds.map(({ axis, center, target }, index) => {
+    const span = Math.abs(target - center);
+    if (!Number.isFinite(span) || span < .006) return null;
+    const outward = Math.sign(target - center);
+    const start = (index + 1) * 12000;
+    const frames = trace.filter(sample => sample.time >= start + 1500 && sample.time < start + 12000);
+    const speeds = [], periods = [];
+    let window = [], lastReset, observed = 0;
+    for (const frame of frames) {
+      const position = (frame[axis] - center) * outward;
+      const time = frame.time;
+      if (position < span * .15 || position > span * 2) { window = []; lastReset = undefined; continue; }
+      const previous = window.at(-1);
+      if (previous && time - previous.time > 180) { window = []; lastReset = undefined; }
+      else if (previous) {
+        observed += time - previous.time;
+        const reset = position - previous.position;
+        if (reset >= Math.max(.004, span * .18)) {
+          const duration = previous.time - window[0].time;
+          const drift = window[0].position - previous.position;
+          const inwardSteps = window.slice(1).filter((sample, i) => sample.position <= window[i].position + .002).length;
+          if (window.length >= 4 && duration >= 220 && drift >= Math.max(.003, span * .12) &&
+              reset >= drift * .5 && inwardSteps >= .7 * (window.length - 1)) {
+            speeds.push(1000 * drift / duration);
+            if (lastReset !== undefined && time - lastReset >= 260 && time - lastReset <= 2500) periods.push(time - lastReset);
+            lastReset = time;
+          } else lastReset = undefined;
+          window = [];
+        }
+      }
+      window.push({ time, position });
+      while (time - window[0].time > 1000) window.shift();
+    }
+    if (observed < 3000 || speeds.length < 3 || periods.length < 2) return null;
+    return { direction: index + 1, count: speeds.length, speed: middle(speeds), frequency: 1000 / middle(periods) };
+  }).filter(Boolean);
+  const strongest = estimates.sort((a, b) => b.count - a.count)[0];
+  return {
+    spv: strongest ? Math.round(strongest.speed * 10000) / 10000 : null,
+    beatFrequency: strongest ? rounded(strongest.frequency) : null,
+    nystagmusDirection: strongest?.direction ?? null,
+  };
+}
