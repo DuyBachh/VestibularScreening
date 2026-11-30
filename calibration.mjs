@@ -1,6 +1,6 @@
 export const calibrationPositions = ['center', 'left', 'right', 'up', 'down'];
 
-export function eyePosition(landmarks, vertical = false) {
+export function eyePosition(landmarks, vertical = false, eye = null) {
   const ratios = [[468, 33, 133], [473, 362, 263]].map(([iris, a, b]) => {
     const center = landmarks?.[iris], start = landmarks?.[a], end = landmarks?.[b];
     if (!center || !start || !end) return NaN;
@@ -10,7 +10,9 @@ export function eyePosition(landmarks, vertical = false) {
     const x = center.x - start.x, y = center.y - start.y;
     return vertical ? (y * dx - x * dy) / widthSquared : (x * dx + y * dy) / widthSquared;
   });
-  return ratios.every(value => vertical ? Math.abs(value) <= .5 : value >= 0 && value <= 1) ? (ratios[0] + ratios[1]) / 2 : NaN;
+  const valid = value => vertical ? Math.abs(value) <= .5 : value >= 0 && value <= 1;
+  if (eye !== null) return valid(ratios[eye]) ? ratios[eye] : NaN;
+  return ratios.every(valid) ? (ratios[0] + ratios[1]) / 2 : NaN;
 }
 
 const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
@@ -30,7 +32,7 @@ export function calibrationIssue(points, centerY, noise, test) {
   const leftGap = center - left, rightGap = right - center;
   const upGap = centerY - points.up, downGap = points.down - centerY;
   const horizontalFloor = Math.max(.015, 3 * Math.max(noise.center, noise.left, noise.right));
-  const verticalFloor = Math.max(.007, 3 * Math.max(noise.centerY, noise.up, noise.down));
+  const verticalFloor = Math.max(.006, 3 * Math.max(noise.centerY, noise.up, noise.down));
   const horizontal = test === 'vertical-saccades' || (Math.abs(leftGap) >= horizontalFloor &&
     Math.abs(rightGap) >= horizontalFloor && Math.sign(leftGap) === Math.sign(rightGap));
   const vertical = test !== 'vertical-saccades' && test !== 'gaze-evoked' || (Math.abs(upGap) >= verticalFloor &&
@@ -39,4 +41,16 @@ export function calibrationIssue(points, centerY, noise, test) {
   if (!horizontal) return 'horizontal';
   if (!vertical) return 'vertical';
   return null;
+}
+
+export function chooseVerticalEye(eyes) {
+  const candidates = eyes.map((points, index) => {
+    if (!points.center || !points.up || !points.down) return null;
+    const a = points.center.value - points.up.value;
+    const b = points.down.value - points.center.value;
+    const noise = Math.max(points.center.noise, points.up.noise, points.down.noise);
+    const margin = Math.min(Math.abs(a), Math.abs(b)) - Math.max(.006, 3 * noise);
+    return Math.sign(a) === Math.sign(b) && margin >= 0 ? { index, margin } : null;
+  }).filter(Boolean);
+  return candidates.sort((a, b) => b.margin - a.margin)[0]?.index ?? null;
 }

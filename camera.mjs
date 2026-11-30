@@ -1,5 +1,5 @@
 import { cameraQuality } from './quality.mjs';
-import { calibrationIssue, calibrationPoint, calibrationPositions, eyePosition } from './calibration.mjs?v=2';
+import { calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition } from './calibration.mjs?v=3';
 import { cueSequence, protocols, stimulusAt } from './protocol.mjs';
 import { pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=2';
 
@@ -29,6 +29,7 @@ const test = Object.hasOwn(protocols, requested) ? requested : 'horizontal-sacca
 const [name, vi, en] = protocols[test];
 const anti = test === 'anti-saccade';
 const verticalTest = test === 'vertical-saccades';
+const needsVertical = verticalTest || test === 'gaze-evoked';
 const transitions = anti || verticalTest || test === 'horizontal-saccades';
 const lightCanvas = document.createElement('canvas');
 lightCanvas.width = lightCanvas.height = 16;
@@ -171,7 +172,7 @@ start.addEventListener('click', async () => {
     function showCalibrationStep(now) {
       calibration.started = now;
       calibration.samples = [];
-      calibration.vertical = [];
+      calibration.vertical = [[], []];
       progress.value = calibrationPositions.length - calibration.pending.length;
       target.removeAttribute('style');
       target.hidden = false;
@@ -186,6 +187,7 @@ start.addEventListener('click', async () => {
     function finishCalibration(passed, now, message) {
       const points = calibration.points;
       const calibrationCenterY = calibration.centerY;
+      const verticalEye = calibration.verticalEye;
       calibration = undefined;
       progress.hidden = true;
       setStep(passed ? 2 : 1);
@@ -201,7 +203,7 @@ start.addEventListener('click', async () => {
         target.dataset.position = 'center';
         calibrate.disabled = true;
         const time = now + 2200;
-        measurement = { points, centerY: calibrationCenterY, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
+        measurement = { points, centerY: calibrationCenterY, verticalEye, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
           sequence: transitions ? cueSequence(test) : [], phases: [] };
         pause.hidden = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
@@ -216,7 +218,7 @@ start.addEventListener('click', async () => {
         const target = anti ? run.position === 'left' ? 'right' : 'left' : run.position;
         const from = verticalTest && run.from === 'center' ? run.centerY : run.points[anti ? 'center' : run.from];
         const to = verticalTest && target === 'center' ? run.centerY : run.points[target];
-        run.results.push(scoreTransition(run.samples, run.cue, from, to, anti, verticalTest ? .007 : .015));
+        run.results.push(scoreTransition(run.samples, run.cue, from, to, anti, verticalTest ? .006 : .015));
       }
       if (!cue) {
         const valid = run.results.filter(Boolean).map(item => item.latency).sort((a, b) => a - b);
@@ -297,7 +299,7 @@ start.addEventListener('click', async () => {
       stimulus.hidden = false;
       progress.hidden = false;
       setStep(1);
-      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {}, noise: {} };
+      calibration = retry ?? { pending: calibrationPositions.map((_, index) => index), points: {}, noise: {}, eyePoints: [{}, {}] };
       retry = undefined;
       showCalibrationStep(performance.now());
     };
@@ -322,16 +324,23 @@ start.addEventListener('click', async () => {
           const left = iris(faceLandmarks[0], [474, 475, 476, 477], '#68f7a6');
           const right = iris(faceLandmarks[0], [469, 470, 471, 472], '#ffb35d');
           if (processed % 3 === 0) lastLight = sampleLight();
-          recent.push({ time: now, both: left && right, light: lastLight, anchor: faceLandmarks[0]?.[168] });
+          const eyesVisible = [right, left];
+          recent.push({ time: now, both: left && right, eyesVisible, light: lastLight, anchor: faceLandmarks[0]?.[168] });
           recent = recent.filter(sample => now - sample.time <= 1000);
           processed++;
           const live = cameraQuality(recent, now);
           const readyForCalibration = live.count >= 4 && live.coverage >= .65 && !live.moved && !live.dark;
-          const x = eyePosition(faceLandmarks[0]);
-          const y = eyePosition(faceLandmarks[0], true);
+          const singleReady = eye => live.count >= 4 && !live.dark && !live.moved &&
+            recent.filter(sample => sample.eyesVisible[eye]).length / live.count >= .65;
+          const horizontal = eyePosition(faceLandmarks[0]);
+          const vertical = eyesVisible.map((visible, eye) => visible ? eyePosition(faceLandmarks[0], true, eye) : NaN);
           const anchor = faceLandmarks[0]?.[168];
           if (measurement && now >= measurement.start && measurement.pausedAt === undefined) {
-            const valid = live.stable && left && right && Number.isFinite(x) && Number.isFinite(y);
+            const eye = measurement.verticalEye;
+            const x = eye == null ? horizontal : eyePosition(faceLandmarks[0], false, eye);
+            const y = eye == null ? (vertical[0] + vertical[1]) / 2 : vertical[eye];
+            const usable = eye == null ? live.stable && left && right : singleReady(eye) && eyesVisible[eye];
+            const valid = usable && Number.isFinite(x) && Number.isFinite(y);
             measurement.total++;
             if (valid) measurement.trace.push({ time: now - measurement.start, x, y });
             if (measurement.phase !== undefined) {
@@ -358,32 +367,47 @@ start.addEventListener('click', async () => {
           if (calibration) {
             if (live.moved || live.dark || shifted) {
               calibration.samples.length = 0;
-              calibration.vertical.length = 0;
+              calibration.vertical = [[], []];
               progress.value = calibrationPositions.length - calibration.pending.length;
             }
             const index = calibration.pending[0];
-            const value = index >= 3 ? y : x;
-            if (readyForCalibration && !shifted && left && right && Number.isFinite(value) && (index !== 0 || Number.isFinite(y)) && now - calibration.started >= 700) {
-              calibration.samples.push({ time: now, value });
-              calibration.samples = calibration.samples.filter(sample => now - sample.time <= 1600).slice(-12);
-              if (index === 0) {
-                calibration.vertical.push({ time: now, value: y });
-                calibration.vertical = calibration.vertical.filter(sample => now - sample.time <= 1600).slice(-12);
-              }
-              progress.value = calibrationPositions.length - calibration.pending.length + Math.min(.95, calibration.samples.length / 8);
-              if (calibration.samples.length >= 6) {
-                const point = calibrationPoint(calibration.samples);
-                const centerY = index === 0 ? calibrationPoint(calibration.vertical) : null;
-                if (point && (index !== 0 || centerY)) {
-                  if (centerY) {
-                    calibration.centerY = centerY.value;
-                    calibration.noise.centerY = centerY.noise;
-                  }
+            if (!shifted && live.count >= 4 && !live.dark && !live.moved && now - calibration.started >= 700) {
+              const position = calibrationPositions[index];
+              const add = (samples, value) => (Number.isFinite(value) ? [...samples, { time: now, value }] : samples)
+                .filter(sample => now - sample.time <= 1600).slice(-12);
+              if (index < 3 && readyForCalibration && left && right) calibration.samples = add(calibration.samples, horizontal);
+              if (index === 0 || index >= 3) calibration.vertical = calibration.vertical.map((samples, eye) => add(samples, vertical[eye]));
+              const point = calibrationPoint(calibration.samples);
+              const estimates = calibration.vertical.map(calibrationPoint);
+              const compatible = estimates.some((estimate, eye) => estimate &&
+                (index === 0 || calibration.eyePoints[eye].center && (index === 3 || calibration.eyePoints[eye].up)));
+              const count = index < 3 ? calibration.samples.length : Math.max(...calibration.vertical.map(samples => samples.length));
+              progress.value = calibrationPositions.length - calibration.pending.length + Math.min(.95, count / 8);
+              if (index >= 3 ? compatible : point && (index !== 0 || compatible)) {
+                  if (index === 0 || index >= 3) estimates.forEach((estimate, eye) => {
+                    calibration.eyePoints[eye][position] = estimate;
+                  });
                   calibration.anchor ??= anchor;
-                  calibration.points[calibrationPositions[index]] = point.value;
-                  calibration.noise[calibrationPositions[index]] = point.noise;
+                  if (point) {
+                    calibration.points[position] = point.value;
+                    calibration.noise[position] = point.noise;
+                  }
                   calibration.pending.shift();
                   if (!calibration.pending.length) {
+                    const eye = needsVertical ? chooseVerticalEye(calibration.eyePoints) : null;
+                    if (eye !== null) {
+                      const values = calibration.eyePoints[eye];
+                      calibration.verticalEye = eye;
+                      calibration.centerY = values.center.value;
+                      calibration.noise.centerY = values.center.noise;
+                      for (const direction of ['up', 'down']) {
+                        calibration.points[direction] = values[direction].value;
+                        calibration.noise[direction] = values[direction].noise;
+                      }
+                    } else {
+                      calibration.verticalEye = null;
+                      calibration.centerY = undefined;
+                    }
                     const issue = calibrationIssue(calibration.points, calibration.centerY, calibration.noise, test);
                     const hint = {
                       horizontal: copy('Chưa phân biệt được trái và phải. Nhìn thẳng vào chấm ở từng mép bằng mắt, giữ mũi hướng về camera.', 'Left and right could not be distinguished. Look directly at each edge target while keeping your nose facing the camera.'),
@@ -397,7 +421,6 @@ start.addEventListener('click', async () => {
                     }
                     finishCalibration(!issue, now, issue ? hint[issue] : undefined);
                   } else showCalibrationStep(now);
-                }
               }
             }
           } else {
@@ -406,10 +429,12 @@ start.addEventListener('click', async () => {
           if (now - lastStatus >= 500) {
             lastStatus = now;
             quality.hidden = false;
-            quality.dataset.stable = String(live.stable);
+            const eye = measurement?.verticalEye;
+            const signalReady = eye != null ? singleReady(eye) : measurement ? live.stable : readyForCalibration;
+            quality.dataset.stable = String(signalReady);
             const label = live.dark ? copy('Ảnh tối. Thử chiếu sáng đều vào mặt.', 'The image is dark. Try lighting your face evenly.')
               : live.moved ? copy('Khuôn mặt dịch chuyển trong ảnh. Giữ yên đầu và điện thoại.', 'Your face moved in the image. Keep your head and phone steady.')
-              : (measurement ? live.stable : readyForCalibration) ? copy('Tín hiệu ổn định', 'Signal stable')
+              : signalReady ? copy('Tín hiệu ổn định', 'Signal stable')
               : copy('Chưa đủ tín hiệu. Đặt cả hai mắt vào khung hình.', 'Signal is incomplete. Keep both eyes in view.');
             quality.textContent = label;
           }
