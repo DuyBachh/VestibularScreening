@@ -48,6 +48,7 @@ const previewChoice = document.querySelector('#keep-preview');
 previewChoice.addEventListener('change', () => {
   document.querySelector('main').toggleAttribute('data-keep-preview', previewChoice.checked);
 });
+document.querySelector('#options-label').textContent = copy('Tùy chọn camera', 'Camera options');
 const replayChoice = document.querySelector('#replay-choice');
 const recordReplay = document.querySelector('#record-replay');
 const replayDone = document.querySelector('#replay-done');
