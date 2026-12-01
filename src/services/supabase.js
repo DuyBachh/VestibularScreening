@@ -53,3 +53,12 @@ export function requireSupabase() {
   if (!supabase) throw new Error('Supabase is not configured');
   return supabase;
 }
+
+/** @param {string} address @returns {Promise<boolean|null>} */
+export async function checkPasswordAccount(address) {
+  const { data, error } = await requireSupabase().rpc('check_recovery_account', { account_email: address });
+  if (error?.code === 'PGRST202') return null;
+  if (error) throw error;
+  if (typeof data !== 'boolean') throw new Error('Invalid account lookup response');
+  return data;
+}

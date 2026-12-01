@@ -46,7 +46,9 @@ export function createAccountDataRepository(getDatabase) {
         await tx.runAsync('DELETE FROM report_branding WHERE owner_id = ?', [owner]);
         guard();
         // Patient-delete triggers may append events; clear owned history last.
+        await tx.runAsync('INSERT INTO activity_clear_permits(owner_id) VALUES(?)', [owner]);
         await tx.runAsync('DELETE FROM activity_events WHERE owner_id = ?', [owner]);
+        await tx.runAsync('DELETE FROM activity_clear_permits WHERE owner_id = ?', [owner]);
         guard();
       });
     },

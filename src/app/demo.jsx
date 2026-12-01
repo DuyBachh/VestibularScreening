@@ -44,7 +44,7 @@ export default function DemoScreen() {
         </Pressable>)}
       </View>
       <Button onPress={() => setStage('try')}>{t("Tiếp tục → Hướng dẫn và chạy thử")}</Button>
-      <Text style={styles.hint}>{t("3 giây chuẩn bị · 30 giây mỗi lượt")}</Text>
+      <Text style={styles.hint}>{t("3 giây chuẩn bị · 45–60 giây tùy bài")}</Text>
     </> : <>
       <View style={learningStyles.card}><Text style={styles.patientCode}>{t("LỰA CHỌN CỦA BẠN")}</Text><Text style={styles.name}>{patient.name}</Text><View style={{ gap: 4 }}><Text style={styles.name}>{test.name}</Text><Text style={learningStyles.body}>{testPresentation(test.id).title}</Text></View><Pressable accessibilityRole="button" style={styles.edit} onPress={() => setStage('choose')}><Text style={styles.editText}>{t("Đổi hồ sơ hoặc bài kiểm tra")}</Text></Pressable></View>
       <StimulusPlayer key={`${patient.id}:${test.id}:${generation}`} id={test.id} demo demoPatientName={patient.name} onDemoAdd={(session) => { setSessions((previous) => appendDemoSession(previous, session)); setShowHistory(true); setOpenSessionId(session.id); }} />
@@ -67,11 +67,11 @@ export default function DemoScreen() {
 }
 const styles = StyleSheet.create({
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, step: { paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: '#E8EDF2', flexGrow: 1, alignItems: 'center' }, stepText: { color: colors.muted, fontSize: 13, lineHeight: 20, fontWeight: '600' }, activeStep: { backgroundColor: colors.primary }, activeStepText: { color: '#FFFFFF' },
-  notice: { padding: 15, gap: 6, borderRadius: 14, backgroundColor: colors.tint }, noticeTitle: { fontSize: 11, lineHeight: 18, letterSpacing: 0.5, color: colors.primary, fontWeight: '700' },
-  section: { gap: 12 }, patients: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, patient: { flexBasis: '45%', flexGrow: 1, padding: 14, gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: '#DCE4EB', backgroundColor: colors.surface },
+  notice: { padding: 15, gap: 6, borderRadius: 14, backgroundColor: colors.tint }, noticeTitle: { fontSize: 13, lineHeight: 19, color: colors.primary, fontWeight: '700' },
+  section: { gap: 12 }, patients: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, patient: { flexBasis: '45%', flexGrow: 1, padding: 14, gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: colors.divider, backgroundColor: colors.surface },
   selected: { borderColor: colors.primary, backgroundColor: '#EDF6F8' }, pressed: { opacity: 0.75 }, choiceHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   patientCode: { color: colors.primary, fontSize: 12, lineHeight: 19, fontWeight: '700' }, check: { color: colors.primary, fontSize: 21, lineHeight: 27 }, name: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  test: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: '#DCE4EB', backgroundColor: colors.surface }, testText: { flex: 1, gap: 5 }, english: { color: colors.muted, fontSize: 12, lineHeight: 19 },
+  test: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, borderWidth: 1.5, borderColor: colors.divider, backgroundColor: colors.surface }, testText: { flex: 1, gap: 5 }, english: { color: colors.muted, fontSize: 12, lineHeight: 19 },
   hint: { color: colors.muted, fontSize: 13, lineHeight: 20, textAlign: 'center', marginTop: -10 }, edit: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 }, editText: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '600' }, clearText: { color: colors.danger, fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  session: { borderRadius: 12, borderWidth: 1, borderColor: '#DCE4EB', overflow: 'hidden' }, sessionHeading: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, notes: { padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#DCE4EB', gap: 6, backgroundColor: '#F6F9FB' },
+  session: { borderRadius: 12, borderWidth: 1, borderColor: colors.divider, overflow: 'hidden' }, sessionHeading: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, notes: { padding: 14, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.divider, gap: 6, backgroundColor: '#F6F9FB' },
 });

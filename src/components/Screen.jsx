@@ -22,8 +22,8 @@ export function Screen({ title, subtitle = '', children }) {
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 22, gap: 18, flexGrow: 1 },
-  brand: { color: colors.primary, fontSize: 13, fontWeight: '700', letterSpacing: 0.5 },
+  content: { paddingHorizontal: 20, paddingVertical: 18, gap: 18, flexGrow: 1, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  brand: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   title: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' },
   body: { color: colors.muted, fontSize: 17, lineHeight: 26 },
   footer: { color: colors.muted, fontSize: 14, lineHeight: 22, marginTop: 12 },

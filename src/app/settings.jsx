@@ -36,23 +36,25 @@ export default function SettingsScreen() {
         <SettingsRow title={t("Hướng dẫn sử dụng")} subtitle={t("Từ chuẩn bị bài đến xuất báo cáo")} onPress={() => router.push('/guide')} />
         <SettingsRow title={t("Báo lỗi và góp ý")} subtitle={t("Soạn phản hồi, xem lại rồi chia sẻ")} onPress={() => router.push('/feedback')} />
         <SettingsRow title={t("Thử demo")} subtitle={t("Hồ sơ mẫu · Không lưu vào tài khoản")} onPress={() => router.push('/demo')} />
-        <SettingsRow title={t('Phân tích dữ liệu mắt')} subtitle={t('Dữ liệu mẫu hoặc CSV · Biểu đồ và chỉ số')} onPress={() => router.push('/analysis')} />
+        <SettingsRow title={t('Mô phỏng theo dõi mắt')} subtitle={t('Hiệu chỉnh, tín hiệu và báo cáo mẫu')} onPress={() => router.push('/analysis')} />
       </SettingsGroup>
       <View style={styles.dataSection}>
         <SettingsGroup title={t("Dữ liệu trên thiết bị")}>
+          {user ? <SettingsRow title={t('Nhóm tham chiếu')} subtitle={t('Chọn khoảng đối chiếu cho kết quả đo')} onPress={() => router.push('/reference-groups')} /> : null}
+          {user && Platform.OS !== 'web' ? <SettingsRow title={t('Phòng khám và đám mây')} subtitle={t('Quyền phòng khám, sao lưu và khôi phục')} onPress={() => router.push('/clinic-cloud')} /> : null}
           {user ? <SettingsRow title={t('Bản nháp chưa lưu')} subtitle={t('Khôi phục kết quả và ghi chú chưa lưu')} onPress={() => router.push('/drafts')} /> : null}
           {user ? <SettingsRow title={t('Nhật ký hoạt động')} subtitle={t('Xem thao tác hồ sơ, lượt kiểm tra và báo cáo')} onPress={() => router.push('/activity')} /> : null}
           {user ? <SettingsRow title={t("Thùng rác")} subtitle={t("Khôi phục hồ sơ trong 30 ngày")} onPress={() => router.push('/patients/trash')} /> : null}
           <View>
             <SettingsRow title={t("Cách lưu và bảo vệ dữ liệu")} subtitle={showDataInfo ? t("Chạm để thu gọn") : t("Chạm để xem thông tin")} expanded={showDataInfo} onPress={() => setShowDataInfo((value) => !value)} />
             {showDataInfo ? <View style={styles.details}>
-              <Text style={styles.detailText}>{t("Hồ sơ, lượt chạy, ghi chú và logo được lưu riêng theo tài khoản trên thiết bị; chưa đồng bộ đám mây hoặc mã hóa.")}</Text>
+              <Text style={styles.detailText}>{t('Hồ sơ, lượt chạy, ghi chú và logo lưu riêng theo tài khoản trên thiết bị. Bạn có thể bật sao lưu trong mục Phòng khám và đám mây.')}</Text>
               <Text style={styles.detailText}>{t("Thùng rác giữ hồ sơ và phiên liên quan trong 30 ngày. Xóa vĩnh viễn hoặc hết hạn sẽ xóa hẳn các dữ liệu đó.")}</Text>
               <Text style={styles.detailText}>{t("Camera là tùy chọn, không thu âm. Video tạm được xóa khi dừng đoạn quay. Demo dùng dữ liệu riêng trong bộ nhớ.")}</Text>
             </View> : null}
           </View>
         </SettingsGroup>
-        <Text style={styles.smallNote}>{t("Chỉ dùng dữ liệu giả lập. Chưa đồng bộ đám mây.")}</Text>
+        <Text style={styles.smallNote}>{t('Chỉ dùng dữ liệu giả lập.')}</Text>
       </View>
       {user ? <SettingsGroup title={t("Đăng xuất")}>
         <SettingsRow title={t("Đăng xuất")} subtitle={t("Giữ hồ sơ, lịch sử và logo trên thiết bị")} disabled={auth.endingSession} onPress={signOut} />
@@ -65,7 +67,7 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background }, content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32, gap: 24, width: '100%', maxWidth: 600, alignSelf: 'center' },
   heading: { gap: 6 }, pageTitle: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' }, subtitle: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  account: { padding: 18, borderWidth: 1, borderColor: '#DCE4EB', borderRadius: 20, backgroundColor: colors.surface, flexDirection: 'row', gap: 14, alignItems: 'center' },
+  account: { padding: 18, borderWidth: 1, borderColor: colors.divider, borderRadius: 20, backgroundColor: colors.surface, flexDirection: 'row', gap: 14, alignItems: 'center' },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.tint, justifyContent: 'center', alignItems: 'center' }, initials: { color: colors.primary, fontSize: 17, fontWeight: '700' },
   accountText: { flex: 1, gap: 4 }, name: { color: colors.text, fontSize: 17, lineHeight: 25, fontWeight: '700' }, email: { color: colors.muted, fontSize: 13, lineHeight: 20 },
   accountLink: { color: colors.primary, fontSize: 13, lineHeight: 20, fontWeight: '600', marginTop: 3 }, arrow: { color: '#52667A', fontSize: 25 }, pressed: { backgroundColor: colors.tint },

@@ -1,25 +1,28 @@
 import { t } from '../features/language/language.js';
-import * as SQLite from 'expo-sqlite';
 import { SESSION_SCHEMA } from '../features/tests/sessionData';
 import { BRANDING_SCHEMA } from '../features/auth/reportBranding';
 import { createPatientTrashRepository, PATIENT_TRASH_MIGRATION } from './patientTrashRepository';
-import { ACTIVITY_SCHEMA } from './activityRepository';
+import { RUN_ACTIVITY_MIGRATION, ACTIVITY_SCHEMA, ACTIVITY_WRITE_GUARDS } from './activityRepository';
 import { PENDING_RUN_SCHEMA } from './pendingRunRepository';
+import { TEST_DURATION_MIGRATION } from './testDurationMigration';
 import { BATTERY_SCHEMA } from './batteryRepository';
+import { openLocalDatabase } from './localDatabase';
 export const patientTrash = createPatientTrashRepository(getDatabase);
 
-const DATABASE_NAME = 'vestibular-screening.db';
 const MAX_RESULTS = 200;
-/** @type {Promise<SQLite.SQLiteDatabase> | undefined} */
+/** @type {Promise<import('expo-sqlite').SQLiteDatabase> | undefined} */
 let databasePromise;
 
 /** @typedef {{ id: string, code: string, name: string, birth_date: string, gender: string, notes: string, created_at: string, updated_at: string }} PatientRecord */
 
-/** @returns {Promise<SQLite.SQLiteDatabase>} */
+/** @returns {Promise<import('expo-sqlite').SQLiteDatabase>} */
 export async function getDatabase() {
   if (!databasePromise) {
+    /** @type {import('expo-sqlite').SQLiteDatabase|undefined} */
+    let opened;
     databasePromise = (async () => {
-      const database = await SQLite.openDatabaseAsync(DATABASE_NAME);
+      const database = await openLocalDatabase();
+      opened = database;
       await database.execAsync('PRAGMA journal_mode = WAL;');
       await database.execAsync('PRAGMA foreign_keys = ON;');
       const version = await database.getFirstAsync('PRAGMA user_version');
@@ -80,8 +83,56 @@ export async function getDatabase() {
       if ((version?.user_version ?? 0) < 8) {
         await database.withTransactionAsync(async () => { await database.execAsync(`${BATTERY_SCHEMA} PRAGMA user_version = 8;`); });
       }
+      if ((version?.user_version ?? 0) < 10) {
+        await database.withTransactionAsync(async () => {
+          await database.execAsync(`${RUN_ACTIVITY_MIGRATION} PRAGMA user_version = 10;`);
+        });
+      }
+      if ((version?.user_version ?? 0) < 11) {
+        await database.withTransactionAsync(async () => {
+          await database.execAsync(`${TEST_DURATION_MIGRATION} PRAGMA user_version = 11;`);
+        });
+      }
+      if ((version?.user_version ?? 0) < 12) {
+        await database.withTransactionAsync(async () => {
+          const sessions = await database.getAllAsync('PRAGMA table_info(test_sessions)');
+          const drafts = await database.getAllAsync('PRAGMA table_info(pending_runs)');
+          if (!sessions.some(column => column.name === 'device_model')) await database.execAsync("ALTER TABLE test_sessions ADD COLUMN device_model TEXT NOT NULL DEFAULT '';");
+          if (!drafts.some(column => column.name === 'device_model')) await database.execAsync("ALTER TABLE pending_runs ADD COLUMN device_model TEXT NOT NULL DEFAULT '';");
+          await database.execAsync('PRAGMA user_version = 12;');
+        });
+      }
+      if ((version?.user_version ?? 0) < 13) {
+        await database.withTransactionAsync(async () => {
+          const sessions = await database.getAllAsync('PRAGMA table_info(test_sessions)');
+          if (!sessions.some(column => column.name === 'eye_result')) await database.execAsync('ALTER TABLE test_sessions ADD COLUMN eye_result TEXT;');
+          await database.execAsync('PRAGMA user_version = 13;');
+        });
+      }
+      if ((version?.user_version ?? 0) < 14) {
+        await database.withTransactionAsync(async () => {
+          await database.execAsync(`${ACTIVITY_WRITE_GUARDS} PRAGMA user_version = 14;`);
+        });
+      }
+      if ((version?.user_version ?? 0) < 15) {
+        await database.withTransactionAsync(async () => {
+          const sessions = await database.getAllAsync('PRAGMA table_info(test_sessions)');
+          if (!sessions.some(column => column.name === 'npc_result')) await database.execAsync('ALTER TABLE test_sessions ADD COLUMN npc_result TEXT;');
+          await database.execAsync('PRAGMA user_version = 15;');
+        });
+      }
+      if ((version?.user_version ?? 0) < 16) {
+        await database.withTransactionAsync(async () => {
+          const sessions = await database.getAllAsync('PRAGMA table_info(test_sessions)');
+          const drafts = await database.getAllAsync('PRAGMA table_info(pending_runs)');
+          if (!sessions.some(column => column.name === 'pause_count')) await database.execAsync('ALTER TABLE test_sessions ADD COLUMN pause_count INTEGER CHECK(pause_count >= 0);');
+          if (!drafts.some(column => column.name === 'pause_count')) await database.execAsync('ALTER TABLE pending_runs ADD COLUMN pause_count INTEGER CHECK(pause_count >= 0);');
+          await database.execAsync('PRAGMA user_version = 16;');
+        });
+      }
       return database;
-    })().catch((error) => {
+    })().catch(async (error) => {
+      await opened?.closeAsync().catch(() => {});
       databasePromise = undefined;
       throw error;
     });

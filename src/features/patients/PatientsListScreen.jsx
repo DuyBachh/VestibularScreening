@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   page: { flex: 1 },
   fixedHeader: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 14, backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border },
-  brand: { color: colors.primary, fontSize: 12, lineHeight: 18, fontWeight: '700', letterSpacing: 0.5 },
+  brand: { color: colors.primary, fontSize: 12, lineHeight: 18, fontWeight: '700' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headingGroup: { flex: 1, gap: 3 },
   title: { color: colors.text, fontSize: 26, lineHeight: 33, fontWeight: '700' },

@@ -36,9 +36,9 @@ npx expo start --clear
 
 Quét QR mới bằng Expo Go SDK 58. Khi cấu hình hợp lệ, cảnh báo chưa kết nối biến mất và các nút đăng nhập/đăng ký được bật. Đây chỉ là xác nhận định dạng cấu hình; login thật mới kiểm tra được URL/key có đúng hay không.
 
-## 3 Cấu hình email chứa mã
+## 3 Cấu hình email xác thực
 
-Để kiểm thử ổn định trên Expo Go, bản này dùng **mã một lần trong email**, không phụ thuộc chuyển hướng bằng deep link.
+Đăng ký dùng mã một lần. Email khôi phục chứa liên kết mở app và mã dự phòng dùng trên Expo Go.
 
 Trong Authentication → Email Templates, sửa hai mẫu sau và lưu. Giữ phần biến `{{ .Token }}` đúng như dưới đây.
 
@@ -55,7 +55,8 @@ Trong Authentication → Email Templates, sửa hai mẫu sau và lưu. Giữ ph
 
 ```html
 <h2>Khôi phục mật khẩu VestibularScreening</h2>
-<p>Mã khôi phục của bạn: <strong>{{ .Token }}</strong></p>
+<p><a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}">Mở ứng dụng để đặt mật khẩu mới</a></p>
+<p>Nếu liên kết không mở được app, dùng mã <strong>{{ .Token }}</strong>.</p>
 <p>Mở ứng dụng → Quên mật khẩu, nhập email và mã này để đặt mật khẩu mới.</p>
 <p>Nếu không yêu cầu khôi phục, hãy bỏ qua email này. Không chia sẻ mã.</p>
 ```
@@ -68,7 +69,7 @@ Mặc định Supabase SMTP phục vụ kiểm thử bị giới hạn người 
 
 - Đăng ký: email/mật khẩu/họ tên → Supabase signUp → nhập mã email → verifyOtp loại email → phiên đã xác nhận.
 - Đăng nhập: signInWithPassword → lưu phiên bằng Expo SecureStore trên iOS/Android → main tabs. Mật khẩu không được app lưu xuống thiết bị.
-- Khôi phục: resetPasswordForEmail → email chứa mã → verifyOtp loại recovery → màn hình mật khẩu mới → updateUser → khóa/xóa phiên local và yêu cầu đăng nhập lại.
+- Khôi phục: resetPasswordForEmail → email chứa liên kết và mã dự phòng → xác nhận liên kết hoặc nhập mã → verifyOtp loại recovery → màn hình mật khẩu mới → updateUser → khóa/xóa phiên local và yêu cầu đăng nhập lại.
 - Hồ sơ: lưu tên/chuyên khoa/cơ sở trong Supabase user metadata. Chưa có logo phòng khám, phân quyền Admin hoặc bảng profile riêng. Metadata này không dùng làm bằng chứng phân quyền.
 - Đăng xuất: khóa UI ngay, yêu cầu signOut scope local và xóa phiên local. Nếu mạng/storage lỗi, UI báo trạng thái khóa; không tuyên bố thu hồi server thành công.
 - Không hoạt động 15 phút: khóa/đăng xuất và kiểm tra lại khi foreground hoặc mở app. Cần kiểm thử thời gian thực trên iPhone; không tự nhận FR-06 đã nghiệm thu.
@@ -77,9 +78,18 @@ SecureStore giữ phiên theo từng project, chia giá trị lớn thành các 
 
 ## 5 Link reset và deep linking
 
-Incoming links trong Expo Go bị giới hạn. `vestibularscreening://` trong app.json là scheme cho bản build riêng; không coi đó là callback đã chạy được trong Expo Go. Bản này **chưa xử lý tự động link token/hash/PKCE callback**, đặt detectSessionInUrl=false, và dùng mã email theo mục 3 để hoàn tất reset ngay trong app.
+Trong **Authentication → URL Configuration → Redirect URLs**, cho phép đường dẫn đặt lại mật khẩu của bản đang thử:
 
-Nếu cần nút mở link trong tương lai: tạo development build hoặc trang HTTPS reset riêng, cấu hình Site URL/Redirect URLs đúng ở Supabase và triển khai callback xác thực tương ứng. Không thêm wildcard rộng để thử cho qua; không dùng localhost trên máy tính làm trang reset cho iPhone. Luồng link tự động chưa triển khai và chưa kiểm thử.
+- **Bản dựng iOS:** thêm `vestibularscreening://reset-password`.
+- **Expo Go:** lấy URL `exp://...` từ Metro rồi thêm `/--/reset-password` vào cuối. Dùng đúng IP/cổng của phiên Metro đang chạy. iPhone phải truy cập được Metro, và ứng dụng email phải cho phép mở URL `exp://`. Nếu không mở được, nhập mã dự phòng.
+
+Sau khi yêu cầu email từ app, mở thư mới và chọn **Mở ứng dụng để đặt mật khẩu mới → Xác nhận liên kết**. Supabase xác minh token một lần khi bấm xác nhận trong app. Sau khi lưu mật khẩu mới, đăng nhập lại. Kiểm tra link cũ hoặc đã dùng báo lỗi và mật khẩu cũ không đăng nhập được. Nếu đang đăng nhập, đăng xuất trước khi xác nhận link.
+
+Không đưa link chứa token lên log hoặc ảnh chụp gửi hỗ trợ. Kết quả email thật cần kiểm tra trên dự án Supabase đã cấu hình.
+
+Nếu đóng app trong lúc mã hoặc liên kết đang được xác minh, mở lại mục **Quên mật khẩu** để yêu cầu mã mới. App chỉ khôi phục màn đặt mật khẩu khi máy chủ đã xác minh mã/liên kết, phiên trên máy thuộc cùng tài khoản và chưa quá 15 phút không hoạt động.
+
+Để kiểm tra ngoại tuyến từ lúc khởi động, cần phân biệt tải bản ứng dụng với khôi phục phiên. Dùng một bản cài đã chứa ứng dụng để kiểm tra đóng hẳn rồi mở khi bật chế độ máy bay. Với Expo Go, nếu dự án chưa mở được khi Metro mất kết nối thì kết quả chỉ phản ánh việc tải ứng dụng. Sau khi app mở được, kiểm tra hồ sơ, lịch sử và PDF khi phiên còn hợp lệ, rồi thử mở lại sau khi phiên đã hết hạn.
 
 ## 6 Checklist nghiệm thu trên iPhone
 
@@ -92,11 +102,36 @@ Nếu cần nút mở link trong tương lai: tạo development build hoặc tra
 | Login sai/đúng | Báo lỗi hoặc vào tabs; hồ sơ hiện email thật | Chờ dịch vụ thật |
 | Đóng/mở app trước timeout | Khôi phục đúng tài khoản | Chờ iPhone + SecureStore |
 | Bỏ app hơn 15 phút | Về đăng nhập, không thấy hồ sơ | Chờ iPhone |
-| Reset mật khẩu | OTP recovery → đổi mật khẩu → login lại; mật khẩu cũ không đăng nhập được | Chờ project/email thật |
+| Reset mật khẩu | Link hoặc mã recovery → đổi mật khẩu → đăng nhập lại bằng mật khẩu mới | Chờ project/email thật |
 | Hủy reset, đóng/mở giữa reset | Không được truy cập main bằng phiên recovery | Chờ iPhone |
 | Logout và mở lại | Không khôi phục phiên đã logout | Chờ iPhone |
 | Tắt mạng | Báo lỗi và hết loading khi yêu cầu thất bại, không hiện thành công giả | Chờ iPhone |
 | Dynamic Type/bàn phím | Đọc rõ, cuộn đến input và nút, ẩn/hiện mật khẩu hoạt động | Chờ iPhone |
+
+## 7. FR-05 và FR-32
+
+Chạy [migration phòng khám và sao lưu](../supabase/migrations/202612010001_clinic_backup.sql) một lần trong SQL Editor của đúng dự án Supabase. Migration tạo bảng phòng khám, thành viên và bản sao, cấp quyền qua RLS và các hàm RPC.
+
+Tạo phòng khám và Admin đầu tiên bằng tài khoản ứng dụng đã xác nhận email. Thay địa chỉ mẫu bằng email đã xác nhận. Nếu email không khớp đúng một tài khoản hoặc đã có thành viên, toàn bộ thao tác sẽ dừng.
+
+```sql
+do $$
+declare
+  admin_id uuid;
+  clinic_id uuid;
+begin
+  select id into strict admin_id from auth.users
+    where lower(email) = lower('ADMIN@example.invalid') and email_confirmed_at is not null;
+  insert into public.clinics (name) values ('Phòng khám đồ án') returning id into clinic_id;
+  insert into public.clinic_members (user_id, clinic_id, role) values (admin_id, clinic_id, 'admin');
+end $$;
+```
+
+1. Trên iPhone, đăng nhập Admin rồi vào **Cài đặt → Phòng khám và đám mây** để thêm email Clinician đã xác nhận. Tài khoản đăng ký mới chưa có quyền phòng khám.
+2. Đăng nhập Clinician, tạo hồ sơ mẫu, bật sao lưu và chọn **Sao lưu ngay**. Kiểm tra Admin cùng phòng khám thấy bản sao. Clinician khác hoặc tài khoản ở phòng khám khác không được xem.
+3. Trên thiết bị thử không có dữ liệu của Clinician đó, đăng nhập và chọn **Khôi phục**. Kiểm tra hồ sơ, ghi chú, lịch sử và PDF. Thiết bị đã có dữ liệu sẽ từ chối để tránh ghi đè.
+
+Bản sao gồm dữ liệu đã lưu trên thiết bị và chuỗi đã kết thúc. Bản nháp, nhật ký, video và thông tin đăng nhập không được đưa lên. Sao lưu mặc định tắt và chạy theo yêu cầu của người dùng. Tắt sao lưu không xóa bản sao hiện có. Dữ liệu đám mây dành cho kiểm thử bằng hồ sơ giả lập.
 
 ## Nguồn tham khảo
 

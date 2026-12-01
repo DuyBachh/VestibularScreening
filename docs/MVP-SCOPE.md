@@ -36,10 +36,10 @@ Các FR bên dưới là phân loại tính khả thi, không phải chứng nh�
 | 20 | Lặp lại theo chất lượng | Mô phỏng | Làm thật nút lặp lại; chưa có quality score để quyết định tự động. |
 | 21 | Chất lượng tracking trực tiếp | Nghiên cứu/native | Không tạo đèn xanh hoặc điểm chất lượng giả; UI minh họa phải có nhãn demo. |
 | 22 | NPC break/recovery/distance | Nghiên cứu/native | Để tương lai; cần theo dõi, mô hình khoảng cách và kiểm chứng. |
-| 23 | Tính metrics mắt | Nghiên cứu/native | Đã bổ sung bộ phân tích CSV góc có hiệu chỉnh bên ngoài: RMS/gain vận tốc, latency/peak/displacement gain saccade. Chưa lấy trace từ camera, chưa SPV/NPC/OKN asymmetry hoặc xác minh lâm sàng. |
+| 23 | Tính metrics mắt | Nghiên cứu/native | Bộ mô phỏng tính từ dữ liệu góc mẫu: RMS/gain vận tốc, latency/peak/displacement gain saccade. Chưa lấy trace từ camera, chưa SPV/NPC/OKN asymmetry hoặc xác minh lâm sàng. |
 | 24 | So sánh normative data | Nghiên cứu/native | Chưa có bộ dữ liệu tham chiếu/ngưỡng được kiểm chứng; không phân loại bình thường hoặc bất thường. |
-| 25 | Báo cáo sau bài | Mô phỏng | Phiên lưu tên bài, bệnh nhân, thời gian, trạng thái, ghi chú; chưa trace camera. Màn phân tích riêng có đồ thị và chỉ số từ CSV, không tự gắn vào phiên bệnh nhân hay diễn giải bệnh lý. |
-| 26 | PDF | Thật | PDF phiên giữ metadata/logo/ghi chú, PDF tổng hợp chuỗi có đủ sáu vị trí và nguồn thông tin từng lượt; PDF phân tích riêng có đồ thị/chỉ số CSV. Chưa PDF đo mắt tự động sau bài camera. |
+| 25 | Báo cáo sau bài | Mô phỏng | Phiên lưu tên bài, bệnh nhân, thời gian, trạng thái, ghi chú; chưa trace camera. Màn phân tích riêng có đồ thị và chỉ số từ dữ liệu mẫu, không tự gắn vào phiên bệnh nhân hay diễn giải bệnh lý. |
+| 26 | PDF | Thật | PDF phiên giữ metadata/logo/ghi chú, PDF tổng hợp chuỗi có đủ sáu vị trí và nguồn thông tin từng lượt; PDF phân tích riêng có đồ thị/chỉ số mẫu. Chưa PDF đo mắt tự động sau bài camera. |
 | 27 | So sánh nhiều lần | Mô phỏng | Đã so sánh metadata của 2 phiên cùng bệnh nhân/cùng bài: thời điểm, trạng thái, thời gian thực hiện, camera, ghi chú. Không so sánh phiên không gắn hồ sơ hoặc kết luận tiến triển lâm sàng. Chưa nghiệm thu trên iPhone. |
 | 28 | Ghi chú phiên | Thật | Lưu ghi chú với phiên trước khi hoàn tất. |
 | 29 | Chia sẻ báo cáo | Thật | Share sheet iOS; đích email/AirDrop/Files tùy thiết bị. |

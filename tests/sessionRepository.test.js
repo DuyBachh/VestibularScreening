@@ -6,6 +6,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SESSION_SCHEMA } from '../src/features/tests/sessionData.js';
 import { createSessionRepository } from '../src/services/sessionRepository.js';
+import { buildSessionReport } from '../src/features/tests/sessionReport.js';
+import { compareEyeMetrics } from '../src/features/tests/eyeComparison.js';
+import { videoResult } from '../web/eye-camera/videoReview.mjs';
 
 function adapter(db) {
   return { runAsync: async (sql, args) => db.prepare(sql).run(...args),
@@ -24,6 +27,62 @@ function fixture(path = ':memory:') {
 function draft(id, patientId = 'p-a', extra = {}) {
   return { id, patientId, testId: 'smooth-pursuit', startedAt: '2026-11-10T08:00:00.000Z', endedAt: '2026-11-10T08:00:35.000Z', elapsedMs: 30000, status: 'completed', cameraStatus: 'not_used', deletedSegments: 0, ...extra };
 }
+
+test('imported clip results use recorded positions and persist without cue-based metrics', async () => {
+  const { db, repository } = fixture();
+  try {
+    const samples = Array.from({ length: 10 }, (_, i) => ({
+      time: i * 200, x: i === 3 || i === 4 ? NaN : .2 + i * .01, y: 0,
+    }));
+    const { durationMs, ...eyeResult } = videoResult(samples, 2000);
+    assert.equal(eyeResult.valid, 8);
+    assert.deepEqual(eyeResult.trace.map(point => point[0]), [0, 2, 3]);
+    assert.deepEqual(eyeResult.metrics, { videoXSpeed: .05, videoYSpeed: 0 });
+    const entry = draft('imported', 'p-a', { testId: 'video-review', elapsedMs: durationMs, eyeResult });
+    await repository.save('a', entry, '');
+    await assert.rejects(repository.save('a', { ...entry, id: 'wrong-metric',
+      eyeResult: { ...eyeResult, metrics: { meanLatency: 100 } } }, ''));
+    const record = await repository.get('a', 'imported');
+    const pdf = buildSessionReport(record, null, new Date(), {}, 'en');
+    assert.match(pdf, /Analyze recorded video/);
+    assert.match(pdf, /Median horizontal eye speed in image space<\/th><td>0\.05 ratio\/s/);
+  } finally { db.close(); }
+});
+
+test('NPC readings persist under the correct patient and appear in reports and comparisons', async () => {
+  const { db, repository } = fixture();
+  try {
+    const npcResult = { near: 6.5, recovery: 9 };
+    const item = draft('npc-measurement', 'p-a', { testId: 'npc', elapsedMs: 0, npcResult });
+    await assert.rejects(repository.save('b', item, ''));
+    await assert.rejects(repository.save('a', { ...item, npcResult: { near: 9, recovery: 6.5 } }, ''));
+    await repository.save('a', item, 'Manual readings');
+    const [record] = await repository.list('a', 'p-a', 30, 0, 'npc');
+    assert.deepEqual(JSON.parse(record.npc_result), npcResult);
+    assert.equal(record.eye_result, null);
+    assert.equal(await repository.get('b', record.id), null);
+    assert.match(buildSessionReport(record, null, new Date(), {}, 'en'), /Break point \(cm\)<\/th><td>6\.5/);
+    assert.match(buildSessionReport(record, null, new Date(), {}, 'en'), /Recovery point \(cm\)<\/th><td>9/);
+    assert.equal(compareEyeMetrics([record], 'en').values.get(record.id).get('npcBreak').display, '6.5 cm');
+  } finally { db.close(); }
+});
+
+test('saving an eye run preserves the checked summary and trace in history and its report', async () => {
+  const { db, repository: r } = fixture();
+  const eyeResult = { total: 120, valid: 95, latencyMs: 233, validCues: 5, cues: 8, trace: [[0, 550, 50], [1, 510, 20], [3, 600, -30]] };
+  try {
+    await r.save('a', draft('eye', 'p-a', { testId: 'horizontal-saccades', eyeResult }), '');
+    const row = await r.get('a', 'eye');
+    assert.deepEqual(JSON.parse(row.eye_result), eyeResult);
+    assert.equal(await r.get('b', 'eye'), null);
+    const report = buildSessionReport(row, null, new Date(), {}, 'en');
+    assert.match(report, /233 ms/);
+    assert.match(report, /Core measurements available<\/th><td>1\/1/);
+    assert.match(report, /Eye position over time/);
+    assert.match(report, /<polyline/);
+    await assert.rejects(r.save('a', draft('bad', 'p-a', { eyeResult: { ...eyeResult, trace: [[0, 2000, 0]] } }), ''));
+  } finally { db.close(); }
+});
 
 test('vertical runs persist their distinct identity, notes and cancellation state without accepting upcoming tests', async () => {
   const { db, repository: r } = fixture();
@@ -154,6 +213,9 @@ test('history sorts newest first, filters patient and paginates without truncati
     assert.equal((await r.list('a', null, 1, 0))[0].id, 'anonymous');
     assert.equal((await r.list('a', null, 1, 1))[0].id, 'new');
     assert.equal((await r.list('a', null, 1, 2))[0].id, 'old');
+    await r.save('a', draft('other-test', 'p-a', { testId: 'vertical-saccades' }), '');
+    assert.deepEqual((await r.list('a', 'p-a', 8, 0, 'smooth-pursuit')).map(({ id }) => id), ['new', 'old']);
+    assert.deepEqual(await r.list('b', 'p-a', 8, 0, 'smooth-pursuit'), []);
   } finally { db.close(); }
 });
 

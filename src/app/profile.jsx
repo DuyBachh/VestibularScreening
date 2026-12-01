@@ -67,7 +67,7 @@ export default function ProfileScreen() {
   </AccountScreen>;
 }
 const styles = StyleSheet.create({
-  identity: { padding: 16, borderRadius: 18, borderWidth: 1, borderColor: '#DCE4EB', backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  identity: { padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }, initials: { color: colors.primary, fontSize: 20, fontWeight: '700' },
   identityText: { flex: 1, gap: 5 }, email: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }, verified: { color: colors.success, fontSize: 13, lineHeight: 21 },
 });

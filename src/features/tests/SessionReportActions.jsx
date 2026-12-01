@@ -43,7 +43,7 @@ export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', 
     } catch (failure) {
       if (isCurrent()) {
         if (mode === 'print' && isPrintCancellation(failure)) setMessage(t("Đã đóng cửa sổ xem / in. Chưa gửi lệnh in."));
-        else setError(failure instanceof Error ? failure.message : t("Không xuất được báo cáo. Hãy thử lại."));
+        else setError(t("Không xuất được báo cáo. Hãy thử lại."));
       }
     } finally {
       lock.current = false;

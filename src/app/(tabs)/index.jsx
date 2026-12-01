@@ -1,8 +1,10 @@
 import { t } from '../../features/language/language.js';
 import { useLanguage } from '../../features/language/LanguageProvider';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, router } from 'expo-router';
+import { Link, router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import * as SecureStore from 'expo-secure-store';
 import { colors } from '../../constants/theme';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { supportedTests } from '../../features/tests/catalog';
@@ -14,6 +16,21 @@ export default function HomeScreen() {
   useLanguage();
   const auth = useAuth();
   const user = auth.session?.user;
+  const userId = user?.id;
+  useFocusEffect(useCallback(() => {
+    if (!userId) return;
+    let focused = true;
+    const key = 'guide.opened.' + userId;
+    async function openFirstGuide() {
+      const seen = Platform.OS === 'web' ? globalThis.localStorage.getItem(key) : await SecureStore.getItemAsync(key);
+      if (seen || !focused) return;
+      router.push({ pathname: '/guide', params: { setup: '1' } });
+      if (Platform.OS === 'web') globalThis.localStorage.setItem(key, '1');
+      else await SecureStore.setItemAsync(key, '1');
+    }
+    void openFirstGuide().catch(() => { /* The guide is also accessible from Settings. */ });
+    return () => { focused = false; };
+  }, [userId]));
   const fullName = String(user?.user_metadata.full_name || '').trim();
   const accountLabel = fullName || user?.email || t("Chế độ xem trước");
   const greetingName = fullName || t("bạn");
@@ -112,11 +129,11 @@ const styles = StyleSheet.create({
   signOutButton: { minHeight: 44, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.dangerTint },
   signOutText: { color: colors.danger, fontSize: 12, lineHeight: 16, fontWeight: '700' },
   headingGroup: { gap: 5 },
-  brand: { color: colors.primary, fontSize: 12, lineHeight: 17, fontWeight: '700', letterSpacing: 0.5 },
+  brand: { color: colors.primary, fontSize: 12, lineHeight: 17, fontWeight: '700' },
   title: { color: colors.text, fontSize: 28, lineHeight: 35, fontWeight: '700' },
   subtitle: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   hero: { padding: 16, gap: 8, borderRadius: 18, backgroundColor: colors.primary },
-  heroKicker: { color: '#D9EDF2', fontSize: 11, lineHeight: 15, fontWeight: '700', letterSpacing: 0.5 },
+  heroKicker: { color: '#D9EDF2', fontSize: 12, lineHeight: 17, fontWeight: '700' },
   heroTitle: { color: '#FFFFFF', fontSize: 19, lineHeight: 25, fontWeight: '700' },
   heroDescription: { color: '#F1F7F8', fontSize: 14, lineHeight: 20 },
   heroButton: { minHeight: 48, marginTop: 2, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 11, backgroundColor: colors.surface },

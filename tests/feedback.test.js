@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildFeedbackMessage, feedbackErrors, FEEDBACK_LIMITS } from '../src/features/support/feedbackData.js';
+import { feedbackMailUrl } from '../src/features/support/feedbackMail.js';
+
+test('support mail keeps the configured recipient and encodes reviewed Unicode content', () => {
+  assert.equal(feedbackMailUrl(undefined, 'title', 'body'), null);
+  assert.equal(feedbackMailUrl('support@example.com?bcc=other@example.com', 'title', 'body'), null);
+  const url = new URL(feedbackMailUrl('support+app@example.com', 'Lỗi\r\nPDF', 'Bước 1 & kiểm tra 👋\nBước 2'));
+  assert.equal(decodeURIComponent(url.pathname), 'support+app@example.com');
+  assert.equal(url.searchParams.get('subject'), 'Lỗi PDF');
+  assert.equal(url.searchParams.get('body'), 'Bước 1 & kiểm tra 👋\nBước 2');
+  assert.ok(feedbackMailUrl('support@example.com', 'title', '\uD800').endsWith('%EF%BF%BD'));
+});
 
 const bug = { kind: 'bug', title: 'Không mở được PDF', description: 'Hiển thị lỗi sau khi bấm xem.', steps: '1. Mở Lịch sử\n2. Xem / in báo cáo', expected: 'Mở được báo cáo.' };
 

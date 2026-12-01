@@ -12,12 +12,19 @@ import { BATTERY_SCHEMA, createBatteryRepository } from '../src/services/battery
 import { recordedBatteryCounts } from '../src/features/tests/batteryRecord.js';
 import { buildBatteryReport } from '../src/features/tests/batteryReport.js';
 import { setLanguage } from '../src/features/language/language.js';
+import { ACTIVITY_SCHEMA, RUN_ACTIVITY_TRIGGERS } from '../src/services/activityRepository.js';
+import { TEST_DURATION_MIGRATION } from '../src/services/testDurationMigration.js';
+import { createClinicBackupRepository } from '../src/services/clinicBackupRepository.js';
+import { RETENTION_MS } from '../src/services/patientTrashRepository.js';
+import { BRANDING_SCHEMA } from '../src/features/auth/reportBranding.js';
 
-function fixture(path = ':memory:', { failAt = '', lostAfter = '', failOrdinal = -1 } = {}) {
+function fixture(path = ':memory:', { failAt = '', lostAfter = '', failOrdinal = -1, legacy = false } = {}) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA foreign_keys=ON;CREATE TABLE IF NOT EXISTS patients(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,code TEXT,birth_date TEXT,gender TEXT,notes TEXT,deleted_at INTEGER);
-    ${SESSION_SCHEMA} ${PENDING_RUN_SCHEMA} ${BATTERY_SCHEMA}
-    INSERT OR IGNORE INTO patients VALUES('p-a','a','An <sample>','BN-A','2000-01-01','Nữ','',NULL),('p-b','b','Bình','BN-B','','Nam','',NULL);`);
+  const schema = `${SESSION_SCHEMA} ${PENDING_RUN_SCHEMA} ${BATTERY_SCHEMA}`;
+  const legacySchema = schema.replace(/ planned_ms INTEGER[^\n]+\n/g, '\n').replace('BETWEEN 0 AND planned_ms', 'BETWEEN 0 AND 30000').replaceAll('BETWEEN 0 AND 60000', 'BETWEEN 0 AND 30000');
+  db.exec(`PRAGMA foreign_keys=ON;CREATE TABLE IF NOT EXISTS patients(id TEXT PRIMARY KEY,owner_id TEXT,name TEXT,code TEXT,birth_date TEXT,gender TEXT,notes TEXT,deleted_at INTEGER,search_key TEXT DEFAULT '',created_at TEXT DEFAULT '',updated_at TEXT DEFAULT '');
+    ${legacy ? legacySchema : schema} ${BRANDING_SCHEMA}
+    INSERT OR IGNORE INTO patients(id,owner_id,name,code,birth_date,gender,notes,deleted_at) VALUES('p-a','a','An <sample>','BN-A','2000-01-01','Nữ','',NULL),('p-b','b','Bình','BN-B','','Nam','',NULL);`);
   let current = true;
   const adapter = {
     runAsync: async (sql, args) => {
@@ -27,13 +34,14 @@ function fixture(path = ':memory:', { failAt = '', lostAfter = '', failOrdinal =
       return result;
     },
     getFirstAsync: async (sql, args) => db.prepare(sql).get(...args) || null,
-    getAllAsync: async (sql, args) => db.prepare(sql).all(...args),
+    getAllAsync: async (sql, args = []) => db.prepare(sql).all(...args),
     withExclusiveTransactionAsync: async (task) => {
       db.exec('BEGIN IMMEDIATE');
       try { await task(adapter); db.exec('COMMIT'); } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
   };
-  return { db, repo: createBatteryRepository(async () => adapter), drafts: createPendingRunRepository(async () => adapter), sessions: createSessionRepository(async () => adapter), isCurrent: () => current };
+  return { db, repo: createBatteryRepository(async () => adapter), drafts: createPendingRunRepository(async () => adapter), sessions: createSessionRepository(async () => adapter),
+    backup: createClinicBackupRepository(async () => adapter), isCurrent: () => current };
 }
 async function create(f, id = 'batch', owner = 'a', patientId = 'p-a') { await f.repo.create(owner, { id, patientId, camera: false }, () => true); }
 async function start(f, ordinal, id = 'batch', owner = 'a', patientId = 'p-a', sessionId = `session-${ordinal}`) {
@@ -44,6 +52,109 @@ function result(run, saved = false, status = 'completed') { return { testId: run
 async function save(f, run, notes = 'saved notes', status = 'completed') {
   await f.sessions.save('a', { ...run, endedAt: '2026-11-25T08:00:35Z', elapsedMs: status === 'completed' ? 30000 : 5000, status, cameraStatus: 'not_used', deletedSegments: 0 }, notes);
 }
+
+test('camera results attach atomically to the correct exercise and appear in the combined report', async () => {
+  const f = fixture();
+  try {
+    await f.repo.create('a', { id: 'camera', patientId: 'p-a', camera: true }, () => true);
+    const eyeResult = { total: 10, valid: 8, latencyMs: null, validCues: 0, cues: 0, metrics: { pursuitGain: 0.82 }, trace: [[0, 500, 0], [1, 600, 10]] };
+    const entry = { id: 'measured', patientId: 'p-a', testId: 'smooth-pursuit', startedAt: '2026-11-25T08:00:00Z',
+      endedAt: '2026-11-25T08:01:05Z', elapsedMs: 60000, plannedMs: 60000,
+      status: 'completed', cameraStatus: 'not_used', deletedSegments: 0, eyeResult };
+    const ref = { batteryId: 'camera', ordinal: 0 };
+    await assert.rejects(f.sessions.save('a', { ...entry, patientId: 'p-b' }, '', ref));
+    await f.sessions.save('a', entry, 'Ghi chú khi xem kết quả đo', ref);
+    await f.repo.finish('a', 'camera', 0, { testId: entry.testId, sessionId: entry.id, status: entry.status,
+      elapsedMs: entry.elapsedMs, plannedMs: entry.plannedMs, saved: true, cameraError: false }, true, () => true);
+    const saved = await f.repo.get('a', 'camera');
+    assert.equal(saved.items[0].source, 'saved');
+    assert.deepEqual(JSON.parse(saved.items[0].eyeResult), eyeResult);
+    assert.equal(saved.items[0].notes, 'Ghi chú khi xem kết quả đo');
+    assert.equal(saved.items[1].status, 'not_performed');
+    assert.match(buildBatteryReport(saved, {}, 'en'), /Relative pursuit gain<\/th><td>0.82/);
+    assert.match(buildBatteryReport(saved, {}, 'en'), /Core measurements available<\/th><td>1\/3/);
+    assert.match(buildBatteryReport(saved, {}, 'en'), /<polyline/);
+    assert.match(buildBatteryReport(saved), /Ghi chú khi xem kết quả đo/);
+  } finally { f.db.close(); }
+});
+
+test('cloud snapshot isolates the account and restore is atomic and refuses to overwrite', async () => {
+  const source = fixture(), target = fixture();
+  try {
+    await source.sessions.save('a', { id: 'sample-session', patientId: 'p-a', testId: 'smooth-pursuit',
+      startedAt: '2026-11-25T08:00:00Z', endedAt: '2026-11-25T08:00:35Z', elapsedMs: 30000,
+      status: 'completed', cameraStatus: 'not_used', deletedSegments: 0 }, 'sample note');
+    const snapshot = await source.backup.snapshot('a', () => true);
+    assert.equal(snapshot.data.patients.length, 1);
+    assert.equal(snapshot.data.patients[0].id, 'p-a');
+    assert.equal('owner_id' in snapshot.data.patients[0], false);
+    await assert.rejects(target.backup.restore('a', snapshot, () => true), /device_not_empty/);
+    target.db.exec("DELETE FROM patients WHERE owner_id='a'");
+    const broken = structuredClone(snapshot);
+    broken.data.test_sessions[0].patient_id = 'missing';
+    await assert.rejects(target.backup.restore('a', broken, () => true));
+    assert.equal(target.db.prepare("SELECT count(*) AS count FROM patients WHERE owner_id='a'").get().count, 0);
+    await target.backup.restore('a', snapshot, () => true);
+    assert.equal((await target.sessions.get('a', 'sample-session')).notes, 'sample note');
+    assert.equal(await target.sessions.get('b', 'sample-session'), null);
+  } finally { source.db.close(); target.db.close(); }
+});
+
+test('cloud restores omit expired trash and its sessions and battery items', async () => {
+  const source = fixture(), target = fixture();
+  try {
+    const snapshot = await source.backup.snapshot('a', () => true);
+    snapshot.data.patients[0].deleted_at = Date.now() - RETENTION_MS;
+    snapshot.data.test_sessions.push({
+      id: 'expired-session', patient_id: 'p-a', test_id: 'smooth-pursuit', started_at: '', ended_at: '',
+      elapsed_ms: 0, status: 'completed', camera_status: 'not_used', deleted_segments: 0,
+      notes: '', device_model: '', eye_result: null,
+    });
+    snapshot.data.battery_runs.push({ id: 'expired-batch', patient_id: 'p-a', created_at: '', ended_at: 'complete', camera_requested: 0 });
+    snapshot.data.battery_items.push({ battery_id: 'expired-batch', ordinal: 0, test_id: 'smooth-pursuit',
+      session_id: 'expired-session', phase: 'completed', elapsed_ms: 0, camera_error: 0 });
+    target.db.exec("DELETE FROM patients WHERE owner_id='a'");
+    await target.backup.restore('a', snapshot, () => true);
+    assert.equal(target.db.prepare("SELECT count(*) AS count FROM patients WHERE owner_id='a'").get().count, 0);
+    assert.equal(target.db.prepare("SELECT count(*) AS count FROM patients WHERE owner_id='b'").get().count, 1);
+    assert.equal(target.db.prepare('SELECT count(*) AS count FROM test_sessions').get().count, 0);
+    assert.equal(target.db.prepare('SELECT count(*) AS count FROM battery_runs').get().count, 0);
+    assert.equal(target.db.prepare('SELECT count(*) AS count FROM battery_items').get().count, 0);
+    snapshot.data.patients[0].deleted_at = Date.now() - RETENTION_MS + 24 * 60 * 60 * 1000;
+    await target.backup.restore('a', snapshot, () => true);
+    assert.equal(target.db.prepare("SELECT count(*) AS count FROM patients WHERE owner_id='a' AND deleted_at IS NOT NULL").get().count, 1);
+    assert.equal(target.db.prepare('SELECT count(*) AS count FROM test_sessions').get().count, 1);
+    assert.equal(target.db.prepare('SELECT count(*) AS count FROM battery_items').get().count, 1);
+  } finally { source.db.close(); target.db.close(); }
+});
+
+test('duration upgrade preserves an older run and accepts a full new run through draft recovery and battery history', async () => {
+  const f = fixture(':memory:', { legacy: true });
+  try {
+    f.db.exec(`${ACTIVITY_SCHEMA} ${RUN_ACTIVITY_TRIGGERS}`);
+    await save(f, { id: 'old-session', patientId: 'p-a', testId: 'smooth-pursuit', startedAt: '2026-11-25T08:00:00Z' });
+    f.db.exec("INSERT INTO pending_runs(id,owner_id,patient_id,test_id,started_at,updated_at,camera_status) VALUES('old-draft','a','p-a','smooth-pursuit','2026-11-25T08:00:00Z','2026-11-25T08:00:00Z','not_used')");
+    const logCount = f.db.prepare('SELECT count(*) AS n FROM activity_events').get().n;
+    f.db.exec(`BEGIN; ${TEST_DURATION_MIGRATION} COMMIT;`);
+    assert.deepEqual(f.db.prepare('PRAGMA foreign_key_check').all(), []);
+    assert.equal(f.db.prepare('SELECT count(*) AS n FROM activity_events').get().n, logCount);
+    assert.equal((await f.sessions.get('a', 'old-session')).elapsed_ms, 30000);
+    assert.equal((await f.drafts.get('a', 'old-draft')).planned_ms, 30000);
+    await create(f);
+    const run = { id: 'long-run', testId: 'smooth-pursuit', patientId: 'p-a', startedAt: '2026-11-25T08:00:00Z', withCamera: false, plannedMs: 60000, deviceModel: 'iPhone <sample>', batteryRef: { batteryId: 'batch', ordinal: 0 } };
+    await f.drafts.begin('a', run, f.isCurrent);
+    const completed = { status: 'completed', elapsedMs: 60000, endedAt: '2026-11-25T08:01:03Z', cameraStatus: 'not_used', deletedSegments: 0, notes: 'long run' };
+    await assert.rejects(f.drafts.update('a', run.id, { ...completed, elapsedMs: 30000 }, 1));
+    assert.equal(await f.drafts.update('a', run.id, completed, 2), true);
+    await f.drafts.recover('a', run.id, completed.notes, f.isCurrent);
+    await f.repo.finish('a', 'batch', 0, { ...result(run, true), elapsedMs: 60000, plannedMs: 60000 }, true, f.isCurrent);
+    const record = await f.repo.get('a', 'batch');
+    assert.equal(record.items[0].elapsedMs, 60000);
+    assert.equal(record.items[0].deviceModel, 'iPhone <sample>');
+    assert.match(buildBatteryReport(record), /iPhone &lt;sample&gt;/);
+    assert.equal(await f.drafts.get('a', run.id), null);
+  } finally { f.db.close(); }
+});
 
 test('six runs persist under one ID, reopen in order and keep independent current notes', async () => {
   const f = fixture();

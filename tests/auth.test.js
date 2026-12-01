@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createClient } from '@supabase/supabase-js';
 import { createChunkedStorage } from '../src/services/chunkedStorage.js';
-import { authErrorMessage, normalizeEmail, validateEmail, validateNewPassword, validateOtp } from '../src/features/auth/validation.js';
-import { IDLE_TIMEOUT, isSessionIdle } from '../src/features/auth/sessionPolicy.js';
+import { authErrorMessage, normalizeEmail, signupNeedsConfirmation, validateEmail, validateNewPassword, validateOtp } from '../src/features/auth/validation.js';
+
+test('duplicate signup with an empty Supabase identities list prompts sign-in instead of OTP', () => {
+  assert.throws(() => signupNeedsConfirmation({ user: { identities: [] }, session: null }), { code: 'user_already_exists' });
+  assert.equal(signupNeedsConfirmation({ user: { identities: [{ provider: 'email' }] }, session: null }), true);
+  assert.equal(signupNeedsConfirmation({ user: { identities: [{ provider: 'email' }] }, session: {} }), false);
+  assert.match(authErrorMessage({ code: 'user_already_exists' }), /đã có tài khoản/);
+  assert.match(authErrorMessage({ code: 'user_not_found' }), /chưa có tài khoản/);
+});
+import { IDLE_TIMEOUT, isSessionIdle, restoredSessionAccess } from '../src/features/auth/sessionPolicy.js';
 
 function memoryStore() {
   const values = new Map();
@@ -13,6 +22,44 @@ function memoryStore() {
     removeItem: async (key) => { values.delete(key); },
   };
 }
+
+test('a fresh Supabase client restores a valid saved session without network access', async () => {
+  const storage = createChunkedStorage(memoryStore());
+  const storageKey = 'offline-session';
+  const user = { id: 'offline-user', email_confirmed_at: '2026-11-25T08:00:00Z' };
+  await storage.setItem(storageKey, JSON.stringify({
+    access_token: 'fixture-access-token',
+    refresh_token: 'fixture-refresh-token',
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    user,
+  }));
+  let requests = 0;
+  const client = createClient('https://example.invalid', 'sb_publishable_fixture', {
+    global: { fetch: async () => { requests++; throw new Error('Network disabled'); } },
+    auth: { storage, storageKey, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { data, error } = await client.auth.getSession();
+  assert.equal(error, null);
+  assert.equal(data.session?.user.id, user.id);
+  assert.equal(requests, 0);
+  const now = Date.now();
+  assert.equal(restoredSessionAccess(data.session, null, String(now - 1000), now).locked, false);
+  assert.equal(restoredSessionAccess(data.session, null, String(now - IDLE_TIMEOUT), now).locked, true);
+});
+
+test('restart preserves verified recovery only for the matching account within inactivity limits', () => {
+  const now = 1000000;
+  const session = { user: { id: 'user-a' } };
+  const recent = String(now - 1000);
+  assert.equal(restoredSessionAccess(session, 'recovery:user-a', recent, now).recovery, true);
+  for (const marker of ['recovery-pending', 'locked', 'recovery:user-b', 'recovery']) {
+    const access = restoredSessionAccess(session, marker, recent, now);
+    assert.equal(access.recovery, false);
+    assert.equal(access.locked, true);
+  }
+  assert.equal(restoredSessionAccess(session, 'recovery:user-a', null, now).recovery, false);
+  assert.equal(restoredSessionAccess(session, 'recovery:user-a', String(now - IDLE_TIMEOUT), now).recovery, false);
+});
 
 test('sessions with Unicode metadata round-trip without exceeding small secure values', async () => {
   const backend = memoryStore();
@@ -122,26 +169,24 @@ test('session expires at exactly 15 minutes and cannot be revived by a future ti
   for (const value of [0, NaN, Infinity, now + 1]) assert.equal(isSessionIdle(value, now), true);
 });
 
-test('signup server failures identify where to diagnose without blaming the phone network', () => {
+test('authentication errors keep status codes and backend details off the screen', () => {
+  assert.equal(authErrorMessage({ code: 'invalid_credentials', status: 400 }), 'Email hoặc mật khẩu chưa đúng.');
   const message = authErrorMessage({ code: 'unexpected_failure', status: 500, message: 'private SMTP credential' });
-  assert.match(message, /Auth Logs/);
-  assert.match(message, /HTTP 500/);
-  assert.ok(!message.includes('private SMTP credential'));
+  assert.doesNotMatch(message, /HTTP|private SMTP credential/);
 });
 
 test('retryable HTTP server responses are not mislabeled as phone connectivity failures', () => {
   for (const status of [500, 502, 503]) {
     const message = authErrorMessage({ name: 'AuthRetryableFetchError', status });
-    assert.match(message, /Auth Logs/);
-    assert.match(message, new RegExp(`HTTP ${status}`));
-    assert.ok(!message.includes('Internet trên iPhone'));
+    assert.match(message, /Dịch vụ xác thực/);
+    assert.doesNotMatch(message, /HTTP|Internet/);
   }
 });
 
 test('network failures, invalid keys, rate limits and rejected emails have distinct feedback', () => {
-  assert.match(authErrorMessage({ name: 'AuthRetryableFetchError', status: 0 }), /Internet trên iPhone/);
-  assert.match(authErrorMessage({ status: 401 }), /Publishable key/);
-  assert.match(authErrorMessage({ status: 429 }), /giới hạn/);
+  assert.match(authErrorMessage({ name: 'AuthRetryableFetchError', status: 0 }), /Internet/);
+  assert.doesNotMatch(authErrorMessage({ status: 401 }), /HTTP|Publishable key/);
+  assert.match(authErrorMessage({ status: 429 }), /đợi/);
   assert.match(authErrorMessage({ code: 'email_address_invalid', status: 422 }), /email thật/);
   assert.match(authErrorMessage({ code: 'captcha_failed' }), /CAPTCHA/);
 });

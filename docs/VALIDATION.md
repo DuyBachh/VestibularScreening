@@ -1,5 +1,11 @@
 # Kết quả kiểm tra VestibularScreening
 
+## Bản nộp Expo Go và minh chứng Windows · 29/11/2026
+
+Bản mã hiện tại đạt 166/166 kiểm thử tự động, lint và kiểm tra kiểu dữ liệu. Người dùng đã xác nhận luồng chạy bài, lưu và mở báo cáo ngoại tuyến trên iPhone khi phiên đăng nhập còn hiệu lực. Checklist chạy xuyên suốt cùng bản mã ghi trong README.
+
+Minh chứng Horizontal Saccades xử lý clip iPhone 15 trên Windows bằng MediaPipe. Clip 60 fps có điểm mống mắt ở cả hai mắt trong 1.657/1.657 khung và hướng thay đổi phù hợp 6/6 lần. Điểm đối chứng ổn định, nhưng một số đoạn hiệu chỉnh dao động quá ngưỡng nên chưa báo cáo góc hoặc độ trễ. PDF minh chứng nằm trong bộ nộp. Mô-đun Swift thử nghiệm còn chờ biên dịch và xác nhận trên iPhone.
+
 ## Nghiệm thu nhanh trên iPhone · 25/11/2026
 
 Người dùng xác nhận đạt cả ba bước trong kịch bản nghiệm thu nhanh ở BATTERY-REPORTS.md. Chuỗi đầy đủ còn 6/6 lượt sau khi mở lại ứng dụng. PDF của chuỗi kết thúc sớm có hai lượt đã lưu và bốn mục chưa thực hiện. Nhật ký ghi đủ ba thao tác PDF với cùng mã chuỗi.
@@ -735,3 +741,7 @@ Lần export đầu bị sandbox chặn Hermes ghi file tạm; chạy lại vớ
 - Chỉ dùng thông tin giả lập. SQLite hiện lưu không mã hóa trên thiết bị và hồ sơ bị xóa vĩnh viễn khi xác nhận xóa.
 
 Checklist này ghi lại hướng dẫn ban đầu sau nâng SDK; trạng thái iPhone và Auth sau đó đã được người dùng xác nhận PASS. Hồ sơ SQLite Giai đoạn 3 vẫn cần checklist ở trên.
+
+## Giao diện dùng chung
+
+Người dùng xác nhận đạt bốn bước nghiệm thu trên iPhone gồm thanh tab, tìm bệnh nhân khi mở bàn phím, màn kiểm tra có và không dùng camera, cùng Cài đặt và Lịch sử khi tăng cỡ chữ.

@@ -27,3 +27,13 @@ test('ordinary saccades retain all three positions and never repeat the current 
     assert.deepEqual([...seen].sort(), [-1, 0, 1]);
   }
 });
+
+test('horizontal cues stay in left, right, center order regardless of the timing draw', () => {
+  let cue = -1;
+  const cues = [cue];
+  for (const random of [0, 0.99, 0.5, 0.99, 0, 1]) {
+    cue = nextSaccadeCue('horizontal-saccades', cue, random);
+    cues.push(cue);
+  }
+  assert.deepEqual(cues, [-1, 1, 0, -1, 1, 0, -1]);
+});

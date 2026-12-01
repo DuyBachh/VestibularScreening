@@ -1,7 +1,7 @@
 import { t } from '../language/language.js';
 import { useLanguage } from '../language/LanguageProvider';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Keyboard, Platform, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Keyboard, Linking, Platform, Pressable, Share, StyleSheet, Switch, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import { AccountField, AccountLink, AccountScreen, accountStyles } from '../auth/AccountUI';
@@ -10,6 +10,7 @@ import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
 import { colors } from '../../constants/theme';
 import { buildFeedbackMessage, feedbackErrors, FEEDBACK_LIMITS } from './feedbackData';
+import { feedbackMailUrl } from './feedbackMail.js';
 
 const EMPTY = { kind: 'bug', title: '', description: '', steps: '', expected: '' };
 
@@ -20,7 +21,7 @@ export function FeedbackForm() {
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
   const [includeInfo, setIncludeInfo] = useState(true);
   const [preview, setPreview] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const active = useRef(false);
@@ -28,7 +29,7 @@ export function FeedbackForm() {
   const lock = useRef(false);
   useFocusEffect(useCallback(() => {
     active.current = true;
-    if (!lock.current) setBusy(false);
+    if (!lock.current) setBusy('');
     return () => { active.current = false; generation.current++; };
   }, []));
   /** @param {string} field @param {string} value */
@@ -44,19 +45,27 @@ export function FeedbackForm() {
     if (Object.keys(found).length) { setError(t("Hãy kiểm tra các ô có thông báo bên dưới.")); return; }
     setPreview(buildFeedbackMessage(draft, includeInfo ? { appVersion: Constants.expoConfig?.version, platform: Platform.OS, osVersion: Platform.Version } : null));
   }
-  async function share() {
+  const mailUrl = preview ? feedbackMailUrl(process.env.EXPO_PUBLIC_SUPPORT_EMAIL, draft.title, preview) : null;
+  /** @param {'share'|'email'} [channel] */
+  async function share(channel = 'share') {
     if (lock.current || !preview || !active.current) return;
-    lock.current = true; setBusy(true); setMessage(''); setError(''); auth.recordActivity();
+    if (channel === 'email' && !mailUrl) return;
+    lock.current = true; setBusy(channel); setMessage(''); setError(''); auth.recordActivity();
     const token = generation.current;
     const isCurrent = () => active.current && generation.current === token;
     try {
+      if (channel === 'email' && mailUrl) {
+        await Linking.openURL(mailUrl);
+        if (isCurrent()) setMessage(t('Đã mở ứng dụng email. Kiểm tra bản nháp và bấm Gửi trong ứng dụng email.'));
+        return;
+      }
       const result = await Share.share({ title: t("Phản hồi VestibularScreening"), message: preview }, { subject: draft.title.trim(), dialogTitle: t("Chia sẻ phản hồi") });
       if (isCurrent()) setMessage(result.action === Share.dismissedAction ? t("Đã đóng bảng chia sẻ. Nội dung vẫn được giữ để bạn chỉnh sửa.") : t("Đã đóng bảng chia sẻ. Ứng dụng không xác nhận phản hồi đã được gửi hoặc người nhận đã nhận."));
     } catch {
-      if (isCurrent()) setError(t("Không mở được bảng chia sẻ. Bạn có thể chạm giữ nội dung để sao chép rồi thử lại."));
+      if (isCurrent()) setError(channel === 'email' ? t('Không mở được ứng dụng email. Hãy dùng Chia sẻ phản hồi hoặc sao chép nội dung.') : t("Không mở được bảng chia sẻ. Bạn có thể chạm giữ nội dung để sao chép rồi thử lại."));
     } finally {
       lock.current = false;
-      if (active.current) { setBusy(false); auth.recordActivity(); }
+      if (active.current) { setBusy(''); auth.recordActivity(); }
     }
   }
   function reset() {
@@ -65,12 +74,16 @@ export function FeedbackForm() {
       { text: t("Giữ lại"), style: 'cancel' }, { text: t("Xóa nội dung"), style: 'destructive', onPress: () => { if (active.current && generation.current === token && !lock.current) { setDraft({ ...EMPTY }); setPreview(''); setErrors({}); setMessage(''); setError(''); setIncludeInfo(true); } } },
     ]);
   }
-  if (preview) return <AccountScreen key="review" title={t("Xem lại phản hồi")} subtitle={t("Chưa gửi đến đâu. Bạn tự chọn người nhận khi chia sẻ; có thể chạm giữ nội dung để sao chép.")}>
+  if (preview) return <AccountScreen key="review" title={t("Xem lại phản hồi")} subtitle={mailUrl
+    ? t('Mở bản nháp đã điền sẵn địa chỉ hỗ trợ, rồi bấm Gửi trong ứng dụng email.')
+    : t("Chưa gửi đến đâu. Bạn tự chọn người nhận khi chia sẻ; có thể chạm giữ nội dung để sao chép.")}>
     <Text selectable style={styles.preview}>{preview}</Text>
     <Notice error>{error}</Notice><Notice>{message}</Notice>
-    {Platform.OS !== 'web' ? <Button loading={busy} onPress={() => { void share(); }}>{t("Chia sẻ phản hồi")}</Button> : <Text style={accountStyles.body}>{t("Chọn nội dung để sao chép. Chia sẻ trực tiếp được hỗ trợ trên điện thoại.")}</Text>}
-    <Button secondary disabled={busy} onPress={() => { setPreview(''); setError(''); setMessage(''); }}>{t("Chỉnh sửa nội dung")}</Button>
-    <AccountLink danger disabled={busy} onPress={reset}>{t("Xóa nội dung đang soạn")}</AccountLink>
+    {mailUrl ? <Button disabled={!!busy} loading={busy === 'email'} onPress={() => { void share('email'); }}>{t('Gửi qua email')}</Button> : null}
+    {!mailUrl && Platform.OS !== 'web' ? <Text style={styles.hint}>{t('Chưa cấu hình địa chỉ hỗ trợ. Bạn có thể dùng Chia sẻ phản hồi và tự chọn người nhận.')}</Text> : null}
+    {Platform.OS !== 'web' ? <Button secondary={!!mailUrl} disabled={!!busy} loading={busy === 'share'} onPress={() => { void share(); }}>{t("Chia sẻ phản hồi")}</Button> : <Text style={accountStyles.body}>{t("Chọn nội dung để sao chép. Chia sẻ trực tiếp được hỗ trợ trên điện thoại.")}</Text>}
+    <Button secondary disabled={!!busy} onPress={() => { setPreview(''); setError(''); setMessage(''); }}>{t("Chỉnh sửa nội dung")}</Button>
+    <AccountLink danger disabled={!!busy} onPress={reset}>{t("Xóa nội dung đang soạn")}</AccountLink>
     <Text style={styles.hint}>{t("Nội dung chỉ giữ trong màn hình này, không lưu vào tài khoản. Thoát màn hình hoặc khởi động lại ứng dụng sẽ bỏ bản soạn.")}</Text>
   </AccountScreen>;
 

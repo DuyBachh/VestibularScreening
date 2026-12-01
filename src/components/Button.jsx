@@ -22,7 +22,7 @@ export function Button({ children, onPress, loading = false, disabled = false, s
 
 const styles = StyleSheet.create({
   button: { minHeight: 54, padding: 15, borderRadius: 12, backgroundColor: colors.primary, flexDirection: 'row', gap: 10, justifyContent: 'center', alignItems: 'center' },
-  secondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.primary },
+  secondary: { backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.divider },
   label: { color: '#FFFFFF', fontSize: 17, lineHeight: 25, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
   secondaryLabel: { color: colors.primary },
   disabled: { opacity: 0.6 },

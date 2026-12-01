@@ -5,13 +5,13 @@ import { useFocusEffect } from 'expo-router';
 import { useAuth } from '../auth/AuthProvider';
 import { useLanguage } from '../language/LanguageProvider';
 import { t, getLocale } from '../language/language';
-import { activityDatabase } from '../../services/activityDatabase';
+import { activityDatabase, verifyActivity } from '../../services/activityDatabase';
 import { colors } from '../../constants/theme';
 import { Button } from '../../components/Button';
 import { activityLabel } from './activityLabels';
 
 const filters = [
-  { id: 'all', label: 'Tất cả' }, { id: 'patient', label: 'Hồ sơ' }, { id: 'session', label: 'Lượt kiểm tra' }, { id: 'report', label: 'Báo cáo' },
+  { id: 'all', label: 'Tất cả' }, { id: 'account', label: 'Tài khoản' }, { id: 'patient', label: 'Hồ sơ' }, { id: 'session', label: 'Lượt kiểm tra' }, { id: 'report', label: 'Báo cáo' },
 ];
 
 export function ActivityScreen() {
@@ -24,9 +24,11 @@ export function ActivityScreen() {
   const [more, setMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState('');
+  const [integrity, setIntegrity] = useState({ owner: '', status: '' });
   const sequence = useRef(0);
   const lock = useRef(false);
   const items = data.owner === owner && data.filter === filter ? data.items : [];
+  const integrityStatus = integrity.owner === owner ? integrity.status : '';
   const load = useCallback(async (beforeId = 0) => {
     if (!owner || (beforeId && lock.current)) return;
     const token = ++sequence.current;
@@ -36,6 +38,10 @@ export function ActivityScreen() {
       if (token !== sequence.current) return;
       setData((old) => ({ owner, filter, items: beforeId && old.owner === owner && old.filter === filter ? [...old.items, ...rows] : rows }));
       setHasMore(rows.length === 30);
+      if (!beforeId) {
+        const checked = await verifyActivity(owner).catch(() => 'unavailable');
+        if (token === sequence.current) setIntegrity({ owner, status: checked });
+      }
     } catch { if (token === sequence.current) setError(t('Không tải được nhật ký. Hãy thử lại.')); }
     finally { if (token === sequence.current) { lock.current = false; setLoading(false); } }
   }, [owner, filter]);
@@ -48,6 +54,10 @@ export function ActivityScreen() {
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>{t('Nhật ký hoạt động')}</Text>
       <Text style={styles.body}>{t('Mới nhất trước · Chỉ ghi thao tác từ bản cập nhật này.')}</Text>
+      {integrityStatus === 'changed' ? <Text accessibilityRole="alert" style={styles.error}>{t('Nhật ký đã kiểm tra trước đây có bản ghi bị thay đổi hoặc bị mất.')}</Text> : null}
+      {integrityStatus === 'verified' ? <Text style={styles.body}>{t('Nhật ký khớp với mốc kiểm tra đã lưu.')}</Text> : null}
+      {integrityStatus === 'created' ? <Text style={styles.body}>{t('Đã tạo mốc kiểm tra cho nhật ký hiện tại.')}</Text> : null}
+      {integrityStatus === 'unavailable' ? <Text style={styles.body}>{t('Chưa kiểm tra được tính toàn vẹn của nhật ký.')}</Text> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
         {filters.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected: filter === item.id }}
           onPress={() => setFilter(item.id)} style={[styles.chip, filter === item.id && styles.selected]}>
@@ -65,7 +75,7 @@ export function ActivityScreen() {
         return <View style={styles.event}>
           {day ? <Text accessibilityRole="header" style={styles.day}>{date.toLocaleDateString(getLocale(), { day: '2-digit', month: 'long', year: 'numeric' })}</Text> : null}
           <View style={styles.card}><View style={styles.eventTop}><Text style={styles.action}>{activityLabel(item.event)}</Text><Text style={styles.time}>{date.toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' })}</Text></View>
-            <Text selectable style={styles.id}>{item.category === 'patient' ? t('ID hồ sơ: {0}', [item.target_id]) : item.category === 'report' && item.target_id.startsWith('battery/') ? t('ID chuỗi 6 bài: {0}', [item.target_id.slice('battery/'.length)]) : t('ID lượt kiểm tra: {0}', [item.target_id])}</Text>
+            <Text selectable style={styles.id}>{item.category === 'account' ? t('Tài khoản') : item.category === 'patient' ? t('ID hồ sơ: {0}', [item.target_id]) : item.category === 'report' && item.target_id.startsWith('battery/') ? t('ID chuỗi 6 bài: {0}', [item.target_id.slice('battery/'.length)]) : t('ID lượt kiểm tra: {0}', [item.target_id])}</Text>
           </View>
         </View>;
       }}
@@ -75,7 +85,7 @@ export function ActivityScreen() {
         {hasMore && !loading ? <Button secondary onPress={() => { void load(items[items.length - 1]?.id || 0); }}>{t('Xem thêm')}</Button> : null}
         {!loading ? <Button secondary onPress={() => { void load(); }}>{t('Tải lại')}</Button> : null}
         <Text style={styles.note}>{t('Không lưu tên, nội dung ghi chú hoặc tệp báo cáo trong nhật ký. Yêu cầu chia sẻ không xác nhận đã gửi hoặc lưu PDF.')}</Text>
-        <Text style={styles.note}>{t('Nhật ký lưu trên thiết bị theo tài khoản, chưa có khả năng chống chỉnh sửa. Xóa dữ liệu và đăng xuất cũng xóa nhật ký của tài khoản.')}</Text>
+        <Text style={styles.note}>{t('Nhật ký lưu theo tài khoản và chỉ thêm bản ghi mới. Xóa dữ liệu và đăng xuất cũng xóa nhật ký của tài khoản.')}</Text>
       </View>} />}
   </SafeAreaView>;
 }

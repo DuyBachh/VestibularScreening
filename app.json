@@ -8,7 +8,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.duybachh.vestibularscreening",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -25,7 +27,12 @@
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
-      "expo-sqlite",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-camera",
@@ -36,7 +43,20 @@
         }
       ],
       "expo-sharing",
-      ["expo-image-picker", { "photosPermission": "Cho phép chọn ảnh logo cơ sở để đưa vào báo cáo PDF.", "microphonePermission": false }]
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Cho phép VestibularScreening phát hiện điện thoại rung trong lượt đo mắt."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép chọn ảnh logo cơ sở để đưa vào báo cáo PDF.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-background-task"
     ]
   }
 }

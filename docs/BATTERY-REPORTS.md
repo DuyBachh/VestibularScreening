@@ -49,4 +49,4 @@ Schema v8 thêm `battery_runs` và `battery_items`, không gộp dữ liệu qu�
 Root liên kết hồ sơ qua khóa ngoại; Thùng rác ẩn dữ liệu và chặn truy cập, khôi phục hiển thị lại, hard delete cascade root/vị trí. Xóa local thực hiện xóa vị trí rồi root tường minh trong cùng transaction vì connection của exclusive transaction có thể không kế thừa foreign_keys. Không sao chép ghi chú vào bảng tổng hợp. Không có cơ chế xóa byte an toàn, mã hóa hoặc đồng bộ cloud.
 
 Trong Nhật ký hoạt động, lọc Báo cáo để xem yêu cầu xem/in, tạo tệp và yêu cầu chia sẻ theo ID chuỗi 6 bài. Việc gửi đến người nhận phụ thuộc vào ứng dụng được chọn trong bảng chia sẻ.
-Không giữ video trong tổng hợp, không gộp chỉ số từ màn phân tích CSV, không bổ sung metrics hoặc kết luận sức khỏe. Không khôi phục tự động máy trạng thái chuỗi đang chạy.
+Không giữ video trong tổng hợp, không gộp chỉ số từ màn mô phỏng, không bổ sung metrics hoặc kết luận sức khỏe. Không khôi phục tự động máy trạng thái chuỗi đang chạy.

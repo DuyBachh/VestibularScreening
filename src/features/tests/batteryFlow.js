@@ -1,6 +1,7 @@
+import { fitsRunDuration, isSupportedDuration, LEGACY_DURATION_MS } from './testDuration.js';
 import { supportedTests } from './catalog.js';
 
-/** @typedef {{testId: string, sessionId: string, status: string, elapsedMs: number, saved: boolean, cameraError: boolean}} BatteryResult */
+/** @typedef {{testId: string, sessionId: string, status: string, elapsedMs: number, plannedMs?: number, saved: boolean, cameraError: boolean}} BatteryResult */
 /** @typedef {{results: BatteryResult[], finished: boolean}} BatteryState */
 /** @returns {BatteryState} */
 export function newBattery() { return { results: [], finished: false }; }
@@ -11,7 +12,7 @@ export function finishBatteryExercise(state, result, end) {
   if (state.finished || state.results.some((item) => item.sessionId === result.sessionId)) return state;
   if (supportedTests[state.results.length]?.id !== result.testId) return state;
   if (!result.sessionId || !['completed', 'cancelled'].includes(result.status)) return state;
-  if (!Number.isInteger(result.elapsedMs) || result.elapsedMs < 0 || result.elapsedMs > 30000 || (result.status === 'completed' && result.elapsedMs !== 30000)) return state;
+  if (!isSupportedDuration(result.testId, result.plannedMs ?? LEGACY_DURATION_MS) || !fitsRunDuration(result.elapsedMs, result.status, result.plannedMs ?? LEGACY_DURATION_MS)) return state;
   const results = [...state.results, result];
   return { results, finished: end || results.length === supportedTests.length };
 }

@@ -54,7 +54,7 @@ export default function PatientTrashScreen() {
 
   return <SafeAreaView style={styles.safe} edges={['left', 'right', 'bottom']}>
     <View style={styles.header}><Text style={styles.title}>{t("Thùng rác bệnh nhân")}</Text>
-      <Text style={styles.body}>{t("Khôi phục hồ sơ cùng lịch sử trong 30 ngày kể từ lúc chuyển vào thùng rác. Hồ sơ hết hạn được dọn khi mở/quay lại ứng dụng hoặc khi mở quản lý hồ sơ.")}</Text>
+      <Text style={styles.body}>{t("Khôi phục hồ sơ cùng lịch sử trong 30 ngày kể từ lúc chuyển vào thùng rác. Ứng dụng dọn hồ sơ hết hạn khi đang mở và khi bạn quay lại ứng dụng.")}</Text>
       {message ? <Text accessibilityLiveRegion="polite" style={styles.success}>{message}</Text> : null}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     </View>

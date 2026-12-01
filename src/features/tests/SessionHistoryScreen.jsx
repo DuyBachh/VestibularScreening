@@ -7,12 +7,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthProvider';
 import { sessionDatabase } from '../../services/sessionDatabase';
 import { testCatalog } from './catalog';
+import { NPC_NAME } from './npcResult';
 import { Screen } from '../../components/Screen';
 import { Button } from '../../components/Button';
 import { colors } from '../../constants/theme';
 
 /** @param {string} id */
-export function testName(id) { return testCatalog.find((test) => test.id === id)?.name || id; }
+export function testName(id) { return id === 'npc' ? NPC_NAME : id === 'video-review' ? t('Phân tích video đã quay') : testCatalog.find((test) => test.id === id)?.name || id; }
 /** @param {string} value */
 export function sessionDate(value) { return new Date(value).toLocaleString(getLocale()); }
 
@@ -79,7 +80,7 @@ export function SessionHistoryScreen({ patientId = '' }) {
           <View style={styles.row}><Text style={styles.name}>{testName(item.test_id)}</Text>{compareMode ? <Text style={styles.action}>{checked ? t("✓ Đã chọn") : disabled ? compatible ? t("Đã đủ 2 lượt") : t("Không phù hợp") : t("○ Chọn")}</Text> : null}</View>
           <Text style={styles.patient}>{item.patient_name || t("Không gắn hồ sơ")}{item.patient_code ? ` · ${item.patient_code}` : ''}</Text>
           <Text style={styles.body}>{sessionDate(item.ended_at)}</Text>
-          <View style={styles.row}><Text style={styles.tag}>{item.status === 'completed' ? t("Hoàn tất") : t("Đã hủy")} · {Math.round(item.elapsed_ms / 1000)} {t(" giây")}</Text>{!compareMode ? <Text style={styles.action}>{t("Chi tiết →")}</Text> : null}</View>
+          <View style={styles.row}><Text style={styles.tag}>{item.test_id === 'npc' ? t('Kết quả NPC') : `${item.status === 'completed' ? t("Hoàn tất") : t("Đã hủy")} · ${Math.round(item.elapsed_ms / 1000)}${t(" giây")}`}</Text>{!compareMode ? <Text style={styles.action}>{t("Chi tiết →")}</Text> : null}</View>
           {compareMode && !compatible ? <Text style={styles.body}>{!item.patient_id ? t("Lượt không gắn hồ sơ không dùng để so sánh.") : t("Khác bệnh nhân hoặc bài với lượt đã chọn.")}</Text> : null}
           {item.camera_status === 'error' ? <Text style={styles.error}>{t("Có lỗi camera")}</Text> : null}
           {item.notes ? <Text numberOfLines={2} style={styles.body}>{item.notes}</Text> : null}
@@ -87,7 +88,7 @@ export function SessionHistoryScreen({ patientId = '' }) {
       }}
       ListFooterComponent={<View style={styles.footer}>{error && items.length ? <Text style={styles.error}>{error}</Text> : null}
         {error ? <Button secondary onPress={() => { void load(); }}>{t("Tải lại")}</Button> : hasMore ? <Button secondary loading={loading} onPress={() => { if (!lock.current) void load(items.length); }}>{t("Xem thêm")}</Button> : null}
-        <Text style={styles.body}>{t("Dữ liệu mô phỏng học tập. Không có chỉ số hoặc kết luận y tế.")}</Text>
+        <Text style={styles.body}>{t("Các lượt kiểm tra phục vụ đồ án học tập.")}</Text>
       </View>} />
     {compareMode ? <View style={styles.compareBar}><Text style={styles.body}>{t("Đã chọn ")}{selected.length}{t("/2 lượt")}</Text>
       <Button disabled={selected.length !== 2 || loading} onPress={() => { if (selected.length === 2) router.push({ pathname: '/compare', params: { first: selected[0].id, second: selected[1].id } }); }}>{t("So sánh hai lượt đã chọn")}</Button>

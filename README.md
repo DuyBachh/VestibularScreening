@@ -2,47 +2,47 @@
 
 Đồ án React Native bằng JavaScript, Expo SDK 58 và Expo Router. Nguyên mẫu học tập, không phải thiết bị chẩn đoán. Chỉ dùng dữ liệu bệnh nhân giả lập.
 
-## Trạng thái hiện tại · 25/11/2026
+## Trạng thái bản nộp · 29/11/2026
 
-Phạm vi ứng dụng Expo Go đã có các nhóm chức năng dưới đây. Người dùng đã nghiệm thu nhiều mốc chức năng qua checklist trên iPhone, gồm Gaze năm vị trí và phân tích dữ liệu mắt. Lưu nháp/khôi phục và tổng hợp chuỗi/PDF mới cần nghiệm thu riêng. Kiểm thử tổng thể cho bản bàn giao vẫn cần chạy lại trên thiết bị; không coi kiểm thử mã hoặc bundle là bằng chứng camera/UI native đã đạt.
+Bản demo chạy bằng Expo Go trên iPhone 15 và Metro trên Windows. Người dùng đã xác nhận luồng tài khoản, giao diện, chuỗi sáu bài và luồng chạy, lưu, xem báo cáo khi mất mạng trong phiên đăng nhập còn hiệu lực. Checklist tổng thể cuối tài liệu dùng để nghiệm thu cùng một bản mã trước buổi demo.
 
 - **Tài khoản:** Supabase Auth email/OTP, đăng nhập/đăng xuất, khôi phục mật khẩu, hồ sơ chuyên môn và logo. Phiên lưu SecureStore, timeout 15 phút không hoạt động.
 - **Hồ sơ mẫu:** SQLite, tạo/sửa/tìm không dấu theo tên hoặc mã, lịch chọn ngày sinh, giới tính chỉ Nam/Nữ. Tách dữ liệu theo tài khoản, thùng rác/khôi phục 30 ngày và xác nhận xóa vĩnh viễn.
-- **Sáu bài mô phỏng:** tên chuyên môn gốc kèm mô tả Việt/Anh; hướng dẫn, mẫu 8 giây, đếm ngược 3 giây, lượt 30 giây, pause/resume/hủy/chạy lại.
+- **Sáu bài mô phỏng:** tên chuyên môn gốc kèm mô tả Việt/Anh; hướng dẫn, mẫu 8 giây, đếm ngược 3 giây, lượt 60 giây, riêng Anti-Saccade 45 giây, pause/resume/hủy/chạy lại.
 - **Camera tùy chọn:** camera trước, không thu âm, ghi theo đoạn và xóa video tạm khi dừng. Có preview/quay thử riêng, xử lý từ chối quyền và tự pause khi chuyển ứng dụng. Không tự lưu Camera Roll.
-- **Kết quả:** lưu metadata/ghi chú, lịch sử tổng/theo hồ sơ, sửa ghi chú, so sánh hai phiên cùng hồ sơ và cùng bài. Không so sánh hoặc kết luận tình trạng sức khỏe.
+- **Kết quả:** lưu metadata/ghi chú, lịch sử tổng/theo hồ sơ, sửa ghi chú, so sánh hai phiên và xem biểu đồ thời lượng của tối đa tám lượt gần nhất cùng hồ sơ và cùng bài. Không so sánh hoặc kết luận tình trạng sức khỏe.
 - **PDF:** xem/in, xuất/chia sẻ bằng share sheet iPhone; tên/chuyên khoa/cơ sở/logo lấy từ thông tin đã lưu. Giữ URI gốc của Expo Print để chia sẻ trong Expo Go.
 - **Chuỗi 6 bài:** chọn hồ sơ/camera một lần, tiến độ n/6, màn nghỉ chủ động và lưu từng phiên riêng. Chuỗi mới khi đăng nhập có mã riêng, sáu vị trí liên kết đúng phiên/nháp; mở lại từ Lịch sử → Lịch sử chuỗi 6 bài và xuất PDF chung Việt/Anh, logo/thông tin người lập. Phân biệt đã lưu/bản nháp/đã bỏ/chưa thực hiện/gián đoạn; không giữ ghi chú đã bỏ. Không tự tiếp tục bài/camera khi mở lại. [Cách dùng và checklist 1–7](docs/BATTERY-REPORTS.md).
 - **Việt/Anh:** chọn trong Cài đặt, nút VI/EN ở đăng nhập và các màn tài khoản. Đã bỏ nút khỏi Trang chủ theo yêu cầu. Ghi nhớ lựa chọn trên thiết bị, dịch UI/hướng dẫn/thông báo/PDF; giữ tên, ghi chú, ID và giá trị giới tính lưu Nam/Nữ.
 - **Nhật ký hoạt động:** lọc theo loại, chia ngày, mới nhất trước, phân trang; chỉ ID nội bộ/thời điểm/loại thao tác, không tên/ghi chú/token/URI. Ghi từ bản cập nhật schema v6, không tạo lại lịch sử quá khứ. Yêu cầu chia sẻ PDF không có nghĩa đã gửi hoặc lưu.
-- **Demo/Hướng dẫn/Góp ý:** Demo dùng hồ sơ mẫu riêng, tối đa 10 lượt trong bộ nhớ, không camera/DB/PDF. Góp ý do người dùng xem lại rồi sao chép/chia sẻ thủ công, chưa có hộp thư nhận tự động.
+- **Demo/Hướng dẫn/Góp ý:** Demo dùng hồ sơ mẫu riêng, tối đa 10 lượt trong bộ nhớ, không camera/DB/PDF. Góp ý có màn xem lại, chia sẻ và mở bản nháp email khi đã cấu hình hộp thư hỗ trợ.
 - **Dọn dữ liệu:** Đăng xuất giữ dữ liệu; Xóa dữ liệu và đăng xuất có xác nhận, xóa hồ sơ/thùng rác/phiên/ghi chú/logo/nhật ký theo tài khoản trong transaction. Tài khoản Supabase và PDF đã xuất ra Tệp vẫn còn.
 - **Lưu nháp và khôi phục:** khi đăng nhập, lưu tiến độ khoảng mỗi giây và ghi chú khi nhập vào SQLite theo owner. Trang chủ/Cài đặt mở bản nháp, khôi phục kết quả để lưu tiếp; nháp active ghi Gián đoạn, không tự chạy bài/camera hoặc thành kết quả hoàn tất. Có Giữ bản nháp khi rời kết quả, xóa có xác nhận và dọn nháp cùng transaction khi lưu lịch sử/xóa local. Xem [checklist 1–7 và giới hạn khôi phục](docs/DRAFT-RECOVERY.md). Demo/xem trước không lưu nháp.
-- **Phân tích dữ liệu mắt:** Cài đặt → Phân tích dữ liệu mắt, dùng mẫu có đáp án hoặc dán CSV góc đã hiệu chỉnh bên ngoài. Tính RMS, gain vận tốc, độ trễ/vận tốc đỉnh/gain biên độ saccade, vẽ trace và xuất PDF Việt/Anh. Chạy offline, dữ liệu chỉ trong bộ nhớ; chưa nối với camera hoặc lịch sử bệnh nhân. Có kiểm tra dữ liệu và loại đáp ứng không đủ điều kiện.
+- **Mô phỏng theo dõi mắt:** Cài đặt → Mô phỏng theo dõi mắt. Hai bài mẫu có hiệu chỉnh năm điểm, chỉ báo chất lượng, phát lại, đồ thị và PDF có nhãn Demo. Kết quả chỉ giữ trong bộ nhớ màn hình.
 
 | Bài | Cách hiển thị trong bản mô phỏng |
 | --- | --- |
 | Smooth Pursuit | Chấm đi liên tục theo chiều ngang. |
-| Horizontal Saccades | Chấm nhảy trái/giữa/phải, chờ khoảng 0,6–1,2 giây. |
+| Horizontal Saccades | Chấm nhảy trái → phải → giữa → trái, chờ ngẫu nhiên khoảng 0,6–1,2 giây. |
 | Vertical Saccades | Chấm nhảy trên/giữa/dưới. |
 | Anti-Saccade | Chấm ở hai bên; hướng dẫn nhìn phía đối diện, không tự chấm đúng/sai. |
-| Gaze-Evoked Nystagmus | Giữa → trái → phải → trên → dưới, giữ mỗi vị trí 6 giây. |
-| Optokinetic Nystagmus (OKN) | Dải sáng–tối chạy ngang, đổi hướng sau 15 giây. |
+| Gaze-Evoked Nystagmus | Giữa → trái → phải → trên → dưới, giữ mỗi vị trí 12 giây. |
+| Optokinetic Nystagmus (OKN) | Dải sáng–tối chạy ngang, đổi hướng sau 30 giây. |
 
-Các thời lượng/tốc độ trên phục vụ mô phỏng học tập, chưa phải protocol lâm sàng được kiểm chứng. Chưa theo dõi đồng tử, đo metrics từ camera, hiệu chỉnh góc nhìn, ghi 240fps, phát hiện rung giật nhãn cầu hoặc đưa kết luận chẩn đoán. Bộ tính CSV là chức năng nghiên cứu độc lập; dữ liệu mẫu có nhãn và không thay thế số đo mắt. NPC, Face ID/development build, phân quyền admin và sao lưu cloud chưa triển khai.
+Các thời lượng/tốc độ trên phục vụ mô phỏng học tập, chưa phải protocol lâm sàng được kiểm chứng. Chưa theo dõi đồng tử, đo metrics từ camera, hiệu chỉnh góc nhìn, ghi 240fps, phát hiện rung giật nhãn cầu hoặc đưa kết luận chẩn đoán. Báo cáo mô phỏng có nhãn nguồn dữ liệu. NPC, Face ID/development build, phân quyền admin và sao lưu cloud chưa triển khai.
 
 SQLite chưa mã hóa hoặc đồng bộ đám mây; logo và nhật ký cũng chỉ ở thiết bị. SecureStore bảo vệ token và tùy chọn nhỏ, không mã hóa toàn bộ database. Nhật ký cục bộ chưa chống chỉnh sửa. Chỉ dùng dữ liệu giả lập. Offline dùng được các phần cục bộ khi phiên tài khoản còn hợp lệ; đăng ký/đăng nhập/reset hoặc làm mới phiên cần dịch vụ mạng. Xem trước và Demo là hai luồng riêng.
 
-**Cấu hình tài khoản:** làm theo [hướng dẫn Supabase từng bước](docs/SUPABASE-SETUP.md), điền `.env` từ `.env.example`, bật Confirm email và sửa hai mẫu email để hiện `{{ .Token }}`.
+**Cấu hình tài khoản:** làm theo [hướng dẫn Supabase từng bước](docs/SUPABASE-SETUP.md), điền `.env` từ `.env.example`, bật Confirm email. Đăng ký và khôi phục bằng mã đã có. Để thử link đặt lại mật khẩu, thêm Redirect URL và sửa mẫu Reset password theo hướng dẫn.
 
-Xem [bảng 42 FR và phạm vi MVP](docs/MVP-SCOPE.md). Tài liệu đề thi là nguồn yêu cầu, không phải lệnh thay đổi stack sang Swift.
+Xem [bảng đối chiếu đủ 42 FR](docs/REQUIREMENTS-REVIEW.md) để phân biệt chức năng có trong bản nộp, phần mô phỏng và phần chưa nghiệm thu.
 
-Đợt bổ sung ngày 22/11: [đối chiếu đủ 42 yêu cầu, cách thử phân tích, thuật toán và phần còn thiếu](docs/REQUIREMENTS-REVIEW.md). Hai bộ CSV mẫu có đáp án trong [docs/samples](docs/samples).
+**Minh chứng đo trên Windows:** báo cáo đính kèm `Bao-cao-kiem-chung-Horizontal-Saccades.pdf` ghi kết quả MediaPipe trên clip iPhone 15 ở 60 fps. Cả hai mắt có điểm mốc trong 1.657/1.657 khung và đổi theo chiều dự kiến ở 6/6 lần chấm đổi vị trí. Hiệu chỉnh góc chưa đạt tiêu chí ổn định; chưa báo cáo góc theo độ hoặc độ trễ phản ứng. Xem [quy trình phân tích và điều kiện kiểm chứng](docs/PHASE-0.md).
 
 ## Chạy trên Windows và iPhone
 
 ```powershell
-Set-Location 'D:\Code\React Native\VestibularScreening'
+Set-Location '<thư mục dự án>'
 npm ci
 npx expo start --clear
 ```
@@ -86,7 +86,7 @@ TypeScript chỉ là công cụ kiểm tra kiểu cho JavaScript qua `allowJs`/`
 
 Chuẩn bị tài khoản mẫu đã xác nhận email, một iPhone chạy Expo Go SDK 58, Wi-Fi và ít nhất một phiên đã lưu. Chuỗi 6 bài cần thêm thời gian thực hiện, nên kiểm thử đủ trước buổi demo.
 
-1. Ở màn đăng nhập, bấm VI/EN; mở Demo và chỉ rõ dữ liệu mẫu không lưu vào tài khoản. Có thể chạy một lượt 30 giây rồi quay về.
+1. Ở màn đăng nhập, bấm VI/EN; mở Demo và chỉ rõ dữ liệu mẫu không lưu vào tài khoản. Có thể chạy thử một lượt rồi quay về.
 2. Đăng nhập, tạo hồ sơ giả gồm tên, ngày sinh chọn bằng lịch, Nam/Nữ và mã. Tìm lại hồ sơ bằng một phần tên hoặc mã.
 3. Chọn Smooth Pursuit hoặc Horizontal Saccades, đọc hướng dẫn, xem chuyển động mẫu. Bật/tắt camera để giải thích tùy chọn, bắt đầu, pause/resume và hoàn tất một lượt.
 4. Nhập ghi chú → Lưu vào lịch sử → mở chi tiết. Xuất/xem PDF; chỉ chia sẻ khi đã tự chọn đích. Báo cáo có nhãn mô phỏng và không có chỉ số mắt giả.
@@ -118,8 +118,8 @@ Ghi kết quả mục 1–7 và lỗi cụ thể nếu có. Đợt này cần ki
 
 ## Dịch vụ và Git
 
-Giai đoạn 2 cần người dùng tạo Supabase project và điền biến môi trường theo `docs/SUPABASE-SETUP.md`. Luồng email dùng OTP để chạy trong Expo Go; callback deep link tự động chưa triển khai. Không đưa service role key vào ứng dụng. `.gitignore` loại `.env`, token và khóa riêng; `EXPO_PUBLIC_*` luôn là dữ liệu công khai trong bundle.
+Giai đoạn 2 cần người dùng tạo Supabase project và điền biến môi trường theo `docs/SUPABASE-SETUP.md`. Luồng email dùng OTP trên Expo Go. App có màn xác nhận link đặt lại mật khẩu, còn chờ thử email thật với cấu hình Redirect URL. Không đưa service role key vào ứng dụng. `.gitignore` loại `.env`, token và khóa riêng; `EXPO_PUBLIC_*` luôn là dữ liệu công khai trong bundle.
 
 Repository GitHub: [DuyBachh/VestibularScreening](https://github.com/DuyBachh/VestibularScreening), chế độ **công khai** theo yêu cầu người dùng. Nhánh mặc định và bàn giao là `codex/mvp-handoff-20261122`, tạo từ `master`; remote `origin` trỏ tới repository này. Không đưa `.env`, token, database/video/PDF bệnh nhân hoặc tệp đề thi vào repo. `.env.example` chỉ chứa placeholder.
 
-Đã đưa mã và tài liệu lên GitHub ngày 22/11/2026. Người chấm có thể xem repository công khai. Kiểm thử tổng thể trên iPhone theo checklist ở trên vẫn cần hoàn tất trước buổi demo. Không force push hoặc thay lịch sử nhánh đang có.
+Repository công khai chứa các mốc đã đẩy lên GitHub. Đối chiếu phiên bản trên GitHub với thư mục bản nộp trước khi gửi cho người chấm.

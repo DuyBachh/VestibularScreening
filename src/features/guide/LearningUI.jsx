@@ -27,7 +27,7 @@ export function LearningFold({ title, summary, expanded, onPress, children }) {
 export const learningStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background }, content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 30, gap: 20, width: '100%', maxWidth: 600, alignSelf: 'center' },
   heading: { gap: 7 }, title: { color: colors.text, fontSize: 29, lineHeight: 37, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  section: { color: colors.text, fontSize: 18, lineHeight: 26, fontWeight: '700' }, card: { padding: 18, gap: 14, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#DCE4EB' },
-  fold: { borderRadius: 18, borderWidth: 1, borderColor: '#DCE4EB', backgroundColor: colors.surface, overflow: 'hidden' }, foldBody: { paddingHorizontal: 17, paddingBottom: 18, gap: 14 },
+  section: { color: colors.text, fontSize: 18, lineHeight: 26, fontWeight: '700' }, card: { padding: 18, gap: 14, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
+  fold: { borderRadius: 18, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, overflow: 'hidden' }, foldBody: { paddingHorizontal: 17, paddingBottom: 18, gap: 14 },
   footer: { color: colors.muted, fontSize: 12, lineHeight: 19, textAlign: 'center' },
 });

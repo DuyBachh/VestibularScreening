@@ -24,7 +24,7 @@ export function SessionSave({ draft, ownerId, patientName, notes, onNotesChange,
     setSaving(true);
     setError('');
     try { await sessionDatabase.save(ownerId, draft, notes); setSaved(true); onSaved(); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : t("Không lưu được phiên. Hãy thử lại.")); }
+    catch { setError(t("Không lưu được phiên. Hãy thử lại.")); }
     finally { setSaving(false); lock.current = false; onSaving(false); }
   }
   return <View style={[styles.panel, embedded && styles.embedded]}>

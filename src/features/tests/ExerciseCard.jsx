@@ -1,3 +1,4 @@
+import { testDurationMs } from './testDuration';
 import { t } from '../language/language.js';
 import { useLanguage } from '../language/LanguageProvider';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,11 +13,11 @@ export function ExerciseCard({ test, onSelect }) {
       <View style={styles.mark} accessible={false}>
         {test.id === 'smooth-pursuit' || test.id === 'gaze-evoked' ? <View style={styles.eye}><View style={styles.pupil} /></View> : <Text style={styles.horizontal}>{test.id === 'okn' ? '▥' : test.id === 'vertical-saccades' ? '↕' : test.id === 'anti-saccade' ? '⇄' : '↔'}</Text>}
       </View>
-      <Text style={styles.duration}>{t("30 giây thực hiện")}</Text>
+      <Text style={styles.duration}>{test.id === 'npc' ? t('Camera hoặc thước') : t("{0} giây thực hiện", [testDurationMs(test.id) / 1000])}</Text>
     </View>
     <View style={styles.names}>
       <Text accessibilityRole="header" style={styles.title}>{test.name}</Text>
-      <Text style={styles.translation}>{testPresentation(test.id).title}</Text>
+      <Text style={styles.translation}>{test.id === 'npc' ? t('Đo hội tụ gần') : testPresentation(test.id).title}</Text>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={t("Chọn bài {0}", [test.name])} onPress={onSelect}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}>

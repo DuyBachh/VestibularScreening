@@ -113,7 +113,7 @@ function RecoveredEditor({ row, ownerId, onBack }) {
       await pendingRuns.recover(ownerId, row.id, notes, isCurrent);
       writer.current?.close();
       if (isCurrent()) router.replace({ pathname: '/sessions/[id]', params: { id: row.id } });
-    } catch (failure) { if (isCurrent()) setError(failure instanceof Error ? failure.message : t('Không lưu được bản nháp. Hãy thử lại.')); }
+    } catch { if (isCurrent()) setError(t('Không lưu được bản nháp. Hãy thử lại.')); }
     finally { lock.current = false; if (mounted.current) setBusy(false); }
   }
   function remove(restart = false) {
@@ -131,7 +131,7 @@ function RecoveredEditor({ row, ownerId, onBack }) {
     ]);
   }
   return <Screen title={t('Khôi phục bản nháp')} subtitle={testName(row.test_id)}>
-    <View style={styles.panel}><Text style={styles.status}>{pendingStatus(row.status)}</Text><Text style={styles.title}>{row.patient_name || t('Không gắn hồ sơ')}</Text><Text style={styles.body}>{t('Mốc tiến độ đã lưu: {0} / 30 giây', [Math.floor(row.elapsed_ms / 1000)])}</Text><Text style={styles.body}>{new Date(row.updated_at).toLocaleString(getLocale())}</Text><Text style={styles.body}>{t('Không khôi phục video hoặc tự bật camera. Chỉ sử dụng dữ liệu mẫu.')}</Text></View>
+    <View style={styles.panel}><Text style={styles.status}>{pendingStatus(row.status)}</Text><Text style={styles.title}>{row.patient_name || t('Không gắn hồ sơ')}</Text><Text style={styles.body}>{t('Mốc tiến độ đã lưu: {0} / {1} giây', [Math.floor(row.elapsed_ms / 1000), row.planned_ms / 1000])}</Text><Text style={styles.body}>{new Date(row.updated_at).toLocaleString(getLocale())}</Text><Text style={styles.body}>{t('Không khôi phục video hoặc tự bật camera. Chỉ sử dụng dữ liệu mẫu.')}</Text></View>
     {row.status === 'active' ? <Text style={styles.body}>{t('Lượt này bị gián đoạn trước khi xác nhận kết quả. Không thể lưu thành bài hoàn tất; hãy xóa bản nháp và chuẩn bị bài mới.')}</Text> : null}
     {row.camera_status === 'pending' || row.camera_status === 'error' ? <Text style={styles.body}>{t('Chưa xác nhận camera đã xử lý xong ở thời điểm lưu nháp. Không suy ra ghi hình hoặc xóa video thành công.')}</Text> : null}
     <Field label={t('Ghi chú cho lượt này (không bắt buộc)')} value={notes} onChangeText={changeNotes} editable={!busy} multiline textAlignVertical="top" style={{ minHeight: 110 }} maxLength={1000} onActivity={auth.recordActivity} />
@@ -144,6 +144,6 @@ function RecoveredEditor({ row, ownerId, onBack }) {
   </Screen>;
 }
 const styles = StyleSheet.create({
-  panel: { padding: 17, borderRadius: 16, gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#DCE4EB' },
+  panel: { padding: 17, borderRadius: 16, gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
   title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '600' }, error: { color: colors.danger, fontSize: 14, lineHeight: 22 },
 });

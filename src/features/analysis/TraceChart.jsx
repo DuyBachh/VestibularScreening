@@ -34,6 +34,6 @@ export function TraceChart({ samples }) {
 }
 const styles = StyleSheet.create({
   group: { gap: 8 }, heading: { fontSize: 18, lineHeight: 26, color: colors.text, fontWeight: '700' }, body: { fontSize: 13, lineHeight: 20, color: colors.muted },
-  chart: { height: 180, position: 'relative', overflow: 'hidden', backgroundColor: '#F4F8FB', borderWidth: 1, borderColor: '#CBD5E1' }, grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#DCE4EB' },
+  chart: { height: 180, position: 'relative', overflow: 'hidden', backgroundColor: '#F4F8FB', borderWidth: 1, borderColor: '#CBD5E1' }, grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.divider },
   line: { position: 'absolute', height: 2 }, axis: { fontSize: 12, color: colors.muted }, legend: { flexDirection: 'row', justifyContent: 'space-between' },
 });

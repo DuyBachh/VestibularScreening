@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizontal Saccades · Bài thử mốc thời gian</title>
+<style>
+  :root{font:18px/1.5 system-ui;color:#102a43;background:#f4f7f8}
+  main{max-width:1000px;margin:32px auto;padding:0 20px}
+  h1{font-size:clamp(24px,4vw,40px);margin-bottom:8px}
+  .stage{position:relative;display:grid;place-items:center;height:min(48vh,390px);background:white;border:1px solid #d5e0e4;border-radius:20px;margin:24px 0}
+  #dot{position:absolute;width:22px;height:22px;border-radius:50%;background:#10566a;left:50%;transform:translateX(-50%)}
+  button{border:0;border-radius:12px;background:#10566a;color:white;font:inherit;padding:12px 22px;cursor:pointer}
+  button:disabled{opacity:.6;cursor:default}
+</style>
+<main>
+  <h1>Horizontal Saccades</h1>
+  <p>Đặt iPhone trước mặt, mở camera trước ở chế độ Video và bật loa máy tính. Bắt đầu quay có tiếng trước khi bấm nút bên dưới. Giữ đầu và điện thoại ổn định trong cả hai phần.</p>
+  <div class="stage" aria-hidden="true"><span id="dot" hidden></span></div>
+  <button id="start">Bắt đầu bài thử</button>
+  <p id="status" role="status">Khoảng 27 giây. Nhìn giữ từng chấm đến khi chấm đổi vị trí, kể cả ở điểm kiểm tra.</p>
+</main>
+<script>
+  const button = document.getElementById('start');
+  const dot = document.getElementById('dot');
+  const status = document.getElementById('status');
+  const calibration = [-1, -0.5, 0, 0.5, 1, 0.25].map((position, index) => ({
+    at: index * 2.2, position, tone: [-1, 1, 0][index % 3],
+    instruction: index < 5 ? `Hiệu chỉnh · điểm ${index + 1}/5` : 'Nhìn điểm kiểm tra',
+  }));
+  const exercise = [
+    { at: 0, position: -1 }, { at: 1.25, position: 1 }, { at: 2.75, position: 0 },
+    { at: 4.00, position: -1 }, { at: 5.45, position: 1 }, { at: 6.70, position: 0 },
+    { at: 8.20, position: -1 },
+  ].map(cue => ({ ...cue, at: 14.2 + cue.at, tone: cue.position, instruction: 'Horizontal Saccades · Nhìn theo chấm' }));
+  const cues = [...calibration, ...exercise];
+  const tones = { '-1': 880, '0': 1320, '1': 1760 };
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    dot.hidden = true;
+    let audio;
+    try {
+      audio = new AudioContext();
+      await audio.resume();
+    } catch {
+      status.textContent = 'Không mở được âm thanh. Kiểm tra loa và thử lại.';
+      button.disabled = false;
+      return;
+    }
+    const start = audio.currentTime + 3;
+    for (const cue of cues) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const time = start + cue.at;
+      oscillator.frequency.value = tones[cue.tone];
+      oscillator.connect(gain).connect(audio.destination);
+      gain.gain.setValueAtTime(0, time);
+      gain.gain.linearRampToValueAtTime(0.18, time + 0.01);
+      gain.gain.setValueAtTime(0.18, time + 0.10);
+      gain.gain.linearRampToValueAtTime(0, time + 0.12);
+      oscillator.start(time);
+      oscillator.stop(time + 0.12);
+    }
+    let next = 0;
+    function animate() {
+      const clock = audio.getOutputTimestamp();
+      const elapsed = (clock.performanceTime > 0 ? clock.contextTime : audio.currentTime) - start;
+      if (elapsed < 0) status.textContent = `Chuẩn bị · ${Math.ceil(-elapsed)} giây`;
+      while (next < cues.length && cues[next].at <= elapsed) {
+        dot.style.left = `${50 + cues[next].position * 35}%`;
+        dot.hidden = false;
+        status.textContent = cues[next].instruction;
+        next++;
+      }
+      if (elapsed < 23.6) requestAnimationFrame(animate);
+      else {
+        dot.hidden = true;
+        status.textContent = 'Hoàn tất. Bạn có thể dừng quay trên iPhone.';
+        button.disabled = false;
+        void audio.close();
+      }
+    }
+    requestAnimationFrame(animate);
+  });
+</script>
+</html>

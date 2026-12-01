@@ -3,12 +3,62 @@ import assert from 'node:assert/strict';
 import { analyzeEyeTrace, exampleEyeTrace, parseEyeTrace, TRACE_HEADER, TraceInputError, traceSegments, traceChartDomain } from '../src/features/analysis/eyeTrace.js';
 import { traceErrorMessage, traceEventReason, traceMetricRows, traceMethodDescription, traceNumber } from '../src/features/analysis/analysisPresentation.js';
 import { buildTraceReport } from '../src/features/analysis/traceReport.js';
+import { calibratedDemo, calibrationAngles, playbackSignalQuality, sensorReading } from '../src/features/analysis/calibratedDemo.js';
 import { setLanguage } from '../src/features/language/language.js';
 
 function edit(csv, transform) {
   return csv.split('\n').map((line, i) => i ? transform(line.split(','), i).join(',') : line).join('\n');
 }
 function near(actual, expected, tolerance = 1e-8) { assert.ok(Math.abs(actual - expected) < tolerance, `${actual} != ${expected}`); }
+
+test('playback score follows the current frame, including loss, recovery and seeking backward', () => {
+  const points = calibrationAngles.map(sensorReading);
+  const brief = parseEyeTrace(calibratedDemo(points, 'pursuit', 1).csv);
+  const extended = parseEyeTrace(calibratedDemo(points, 'saccades', 2).csv);
+  assert.equal(playbackSignalQuality([], -1), null);
+  assert.deepEqual(playbackSignalQuality(brief, 354), { percent: 80, status: 'intermittent' });
+  assert.deepEqual(playbackSignalQuality(extended, 350), { percent: 0, status: 'poor' });
+  assert.deepEqual(playbackSignalQuality(extended, 384), { percent: 100, status: 'stable' });
+  assert.deepEqual(playbackSignalQuality(extended, 299), { percent: 100, status: 'stable' });
+});
+
+test('the five-point demo preserves reference metrics and exports a labeled simulation', () => {
+  const observations = calibrationAngles.map(sensorReading);
+  for (const mode of ['pursuit', 'saccades']) {
+    const { csv, error } = calibratedDemo(observations, mode);
+    near(error, 0);
+    const result = analyzeEyeTrace(csv, mode);
+    assert.equal(result.quality.ready, true);
+    assert.equal(result.quality.sampleHz, 100);
+    assert.equal(result.samples.filter(frame => frame.eye === null).length, 5);
+    assert.ok(result.samples[349].eye !== null && result.samples[355].eye !== null);
+    if (mode === 'pursuit') near(result.pursuitGain, 0.8);
+    else {
+      assert.equal(result.acceptedCount, 2);
+      near(result.latencyMs, 200);
+    }
+    const pdf = buildTraceReport({ analysis: result, sample: true, generatedAt: new Date(), language: 'vi', metrics: traceMetricRows(result), method: traceMethodDescription() });
+    assert.match(pdf, /DỮ LIỆU MÔ PHỎNG · DEMO/);
+  }
+});
+
+test('simulation allows brief loss and excludes metrics after extended loss', () => {
+  const points = calibrationAngles.map(sensorReading);
+  for (const mode of ['pursuit', 'saccades']) {
+    const stable = analyzeEyeTrace(calibratedDemo(points, mode, 0).csv, mode);
+    assert.equal(stable.quality.validRatio, 1);
+    assert.equal(stable.quality.ready, true);
+    const loss = analyzeEyeTrace(calibratedDemo(points, mode, 2).csv, mode);
+    assert.ok(loss.quality.validRatio > 0.8);
+    assert.equal(loss.quality.maxGapMs, 610);
+    assert.equal(loss.quality.ready, false);
+    assert.equal(loss.pursuitGain, null);
+    assert.equal(loss.latencyMs, null);
+    const report = buildTraceReport({ analysis: loss, sample: true, generatedAt: new Date(), language: 'en', metrics: traceMetricRows(loss), method: '' });
+    assert.match(report, /Extended signal loss.*Missing samples from 3000 to 3590 ms/);
+    assert.match(report, /exceeds 250 ms/);
+  }
+});
 
 test('pursuit gain recovers a known scale for both directions and a static offset does not change velocity gain', () => {
   const csv = exampleEyeTrace('pursuit');

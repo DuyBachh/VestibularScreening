@@ -1,7 +1,7 @@
 import { t, getLocale, genderLabel } from '../language/language.js';
 import { useLanguage } from '../language/LanguageProvider';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Screen } from '../../components/Screen';
@@ -75,6 +75,7 @@ export default function PatientFormScreen() {
   }
 
   function openDatePicker() {
+    Keyboard.dismiss();
     const initialDate = parseLocalDate(form.birthDate);
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
