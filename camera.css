@@ -20,6 +20,8 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-
 #replay-choice input{width:20px;height:20px;accent-color:#10566a}
 main[data-replay] > :not(#replay){display:none}
 main[data-video] > :not(#video-review){display:none}
+main[data-npc] > :not(#npc-assist){display:none}
+#npc-assist:not([hidden]){display:grid;gap:12px}
 #video-review:not([hidden]),#video-review label{display:grid;gap:12px}
 #review-file{font:inherit;max-width:100%}
 #replay:not([hidden]){display:grid;gap:12px}

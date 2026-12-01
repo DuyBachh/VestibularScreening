@@ -4,6 +4,7 @@ import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt, st
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
 import { createReplay } from './replay.mjs?v=12';
 import { setupVideoReview } from './videoReview.mjs?v=15';
+import { setupNpcAssist } from './npcAssist.mjs?v=18';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -646,6 +647,17 @@ if (requested === 'video-review') {
     publish: result => window.ReactNativeWebView?.postMessage(JSON.stringify({
       ...result, test: requested, type: 'eye-result',
     })),
+  });
+}
+if (requested === 'npc-assist') {
+  window.stopEyeTracking = setupNpcAssist({
+    copy,
+    openDetector,
+    phoneMoving: time => time - lastPhoneMotionAt < 400,
+    publish: type => {
+      if (type === 'eye-camera-inactive') lastPhoneMotionAt = -Infinity;
+      window.ReactNativeWebView?.postMessage(JSON.stringify({ test: requested, type }));
+    },
   });
 }
 
