@@ -23,6 +23,15 @@ main[data-step="1"] #target{width:30px;height:30px;box-shadow:0 0 0 3px #102a43,
 #target[data-position=left]{left:8%}
 #target[data-position=center]{left:50%}
 #target[data-position=right]{left:92%}
+#target[data-position=check]{left:68%}
+#angle-setup{box-shadow:inset 0 0 0 1px #d5e0e4;background:#fff;border-radius:12px;padding:10px 0;color:#102a43}
+#angle-setup summary,#angle-help,.angle-fields{margin:0 12px}
+#angle-setup summary{font-weight:650;cursor:pointer}
+#angle-help{margin-top:8px;font-size:.87rem}
+#ruler{border-block-start:2px solid #10566a;height:7px;margin:12px 0;border-inline:2px solid #10566a;box-sizing:border-box}
+.angle-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:.83rem}
+.angle-fields label{display:grid;gap:5px}
+.angle-fields input{box-sizing:border-box;width:100%;min-height:44px;padding:6px;border:1px solid #829ab1;border-radius:8px;font:inherit;font-size:16px}
 button{min-height:48px;width:100%;border:0;border-radius:12px;background:#10566a;color:white;padding:8px 16px;font:inherit;font-weight:650}
 button:disabled{background:#dbe5e9;color:#36546b}
 .actions{display:flex;gap:8px}

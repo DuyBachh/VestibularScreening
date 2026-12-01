@@ -1,7 +1,7 @@
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 const rounded = value => value === null ? null : Math.round(value * 100) / 100;
 
-export function scoreTransition(samples, cue, from, to, anti = false, minSpan = .015) {
+export function scoreTransition(samples, cue, from, to, anti = false, minSpan = .015, toAngle) {
   const span = to - from;
   if (!Number.isFinite(span) || Math.abs(span) < minSpan) return null;
   const usable = samples.filter(({ time }) => time >= cue && time - cue <= 1000);
@@ -9,6 +9,7 @@ export function scoreTransition(samples, cue, from, to, anti = false, minSpan = 
   let response;
   let correction = null;
   let peak = 0;
+  let angularPeak = null;
   let last;
   for (let i = 1; i < usable.length - 1; i++) {
     const previous = usable[i - 1], point = usable[i], next = usable[i + 1];
@@ -22,11 +23,31 @@ export function scoreTransition(samples, cue, from, to, anti = false, minSpan = 
     if (!response.correct && correction === null && value >= .2 && nextValue >= .45) correction = point.time - response.time;
     if (point.time - response.time <= 250 && Number.isFinite(previous.value)) {
       peak = Math.max(peak, Math.abs(point.value - previous.value) * 1000 / (point.time - previous.time));
+      const a = toAngle?.(previous.value), b = toAngle?.(point.value);
+      if (Number.isFinite(a) && Number.isFinite(b)) angularPeak = Math.max(angularPeak ?? 0, Math.abs(a - b) * 1000 / (point.time - previous.time));
     }
     if (point.time - response.time >= 300) last = value;
   }
   if (!response) return null;
-  return { latency: response.time - cue, correct: response.correct, correction, peak, endpoint: last ?? null };
+  return { latency: response.time - cue, correct: response.correct, correction, peak, angularPeak, endpoint: last ?? null };
+}
+
+export function angularPursuitSpeed(trace, toAngle, stimulusAt) {
+  let travel = 0, time = 0;
+  let previous;
+  for (const point of trace) {
+    if (!previous || point.time - previous.time > 600) { previous = point; continue; }
+    const elapsed = point.time - previous.time;
+    if (elapsed < 350) continue;
+    const from = toAngle(previous.x), to = toAngle(point.x);
+    const a = stimulusAt('smooth-pursuit', previous.time), b = stimulusAt('smooth-pursuit', point.time);
+    if (from !== null && to !== null && a && b && a.leg === b.leg) {
+      travel += Math.abs(to - from);
+      time += elapsed;
+    }
+    previous = point;
+  }
+  return time >= 3000 ? rounded(travel * 1000 / time) : null;
 }
 
 export function transitionMetrics(results, anti) {

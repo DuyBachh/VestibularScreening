@@ -54,3 +54,28 @@ export function chooseVerticalEye(eyes) {
   }).filter(Boolean);
   return candidates.sort((a, b) => b.margin - a.margin)[0]?.index ?? null;
 }
+
+export const ANGULAR_CHECK_POSITION = 68;
+
+export function measuredGeometry(distance, width) {
+  if (!Number.isFinite(distance) || !Number.isFinite(width) || distance < 15 || distance > 100 || width < 3 || width > 30) return null;
+  return { distance, width };
+}
+
+export function angularCalibration(points, geometry) {
+  const { left, center, right, check } = points;
+  if (!geometry || ![left, center, right, check].every(Number.isFinite) ||
+      (center - left) * (right - center) <= 0) return null;
+  const angleAt = percent => Math.atan(geometry.width * (percent - 50) / (100 * geometry.distance)) * 180 / Math.PI;
+  const toAngle = value => {
+    if (value < Math.min(left, right) || value > Math.max(left, right)) return null;
+    const side = (value - center) / (right - center);
+    const percent = side >= 0 ? 50 + 42 * side : 50 - 42 * (value - center) / (left - center);
+    return angleAt(percent);
+  };
+  const observed = toAngle(check);
+  const expected = angleAt(ANGULAR_CHECK_POSITION);
+  const error = observed === null ? null : Math.abs(expected - observed);
+  const accepted = error !== null && error <= Math.min(2, expected * .35);
+  return { error, toAngle: accepted ? toAngle : null };
+}
