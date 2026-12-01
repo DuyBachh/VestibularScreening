@@ -112,6 +112,10 @@ let detector;
 let request;
 let generation = 0;
 let measuring = false;
+let lastPhoneMotionAt = -Infinity;
+window.updatePhoneMotion = moving => {
+  lastPhoneMotionAt = moving === true ? performance.now() : -Infinity;
+};
 
 function postCameraMessage(payload) {
   window.ReactNativeWebView?.postMessage(JSON.stringify({ ...payload, test }));
@@ -120,6 +124,8 @@ function postCameraMessage(payload) {
 function closeCamera(message = idle, keepReplay = false) {
   if (measuring) postCameraMessage({ type: 'eye-run-cancelled' });
   measuring = false;
+  if (stream) postCameraMessage({ type: 'eye-camera-inactive' });
+  lastPhoneMotionAt = -Infinity;
   if (!keepReplay) replay.dispose();
   replayChoice.hidden = !replay.supported;
   recordReplay.disabled = false;
@@ -213,6 +219,7 @@ start.addEventListener('click', async () => {
     const task = await openDetector();
     if (current !== generation) { task.close(); return; }
     detector = task;
+    postCameraMessage({ type: 'eye-camera-active' });
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     preview.hidden = false;
@@ -497,8 +504,10 @@ start.addEventListener('click', async () => {
           recent = recent.filter(sample => now - sample.time <= 1000);
           processed++;
           const live = cameraQuality(recent, now);
-          const readyForCalibration = live.count >= 4 && live.coverage >= .65 && !live.moved && !live.dark;
-          const singleReady = eye => live.count >= 4 && !live.dark && !live.moved &&
+          const phoneMoving = now - lastPhoneMotionAt < 400;
+          const unstable = live.moved || phoneMoving;
+          const readyForCalibration = live.count >= 4 && live.coverage >= .65 && !unstable && !live.dark;
+          const singleReady = eye => live.count >= 4 && !live.dark && !unstable &&
             recent.filter(sample => sample.eyesVisible[eye]).length / live.count >= .65;
           const horizontal = eyePosition(faceLandmarks[0]);
           const vertical = eyesVisible.map((visible, eye) => visible ? eyePosition(faceLandmarks[0], true, eye) : NaN);
@@ -507,7 +516,7 @@ start.addEventListener('click', async () => {
             const eye = measurement.verticalEye;
             const x = eye == null ? horizontal : eyePosition(faceLandmarks[0], false, eye);
             const y = eye == null ? (vertical[0] + vertical[1]) / 2 : vertical[eye];
-            const usable = eye == null ? live.stable && left && right : singleReady(eye) && eyesVisible[eye];
+            const usable = eye == null ? live.stable && !phoneMoving && left && right : singleReady(eye) && eyesVisible[eye];
             const valid = usable && Number.isFinite(x) && Number.isFinite(y);
             measurement.total++;
             if ((test === 'okn' || measurement.geometry) && Math.abs(stimulusSize() - measurement.stimulusSize) > 5) measurement.resized = true;
@@ -535,14 +544,14 @@ start.addEventListener('click', async () => {
             }
           }
           if (calibration) {
-            if (live.moved || live.dark || shifted) {
+            if (unstable || live.dark || shifted) {
               calibration.samples.length = 0;
               calibration.vertical = [[], []];
               calibration.horizontalEyes = [[], []];
               progress.value = progress.max - calibration.pending.length;
             }
             const index = calibration.pending[0];
-            if (!shifted && live.count >= 4 && !live.dark && !live.moved && now - calibration.started >= 700) {
+            if (!shifted && live.count >= 4 && !live.dark && !unstable && now - calibration.started >= 700) {
               const position = positions[index];
               const verticalPoint = index === 3 || index === 4 || isVerticalCheck(index);
               const add = (samples, value) => (Number.isFinite(value) ? [...samples, { time: now, value }] : samples)
@@ -602,9 +611,10 @@ start.addEventListener('click', async () => {
             lastStatus = now;
             quality.hidden = false;
             const eye = measurement?.verticalEye;
-            const signalReady = eye != null ? singleReady(eye) : measurement ? live.stable : readyForCalibration;
-            quality.dataset.level = live.dark || live.moved ? 'poor' : signalReady ? 'ready' : 'adjust';
+            const signalReady = eye != null ? singleReady(eye) : measurement ? live.stable && !phoneMoving : readyForCalibration;
+            quality.dataset.level = live.dark || unstable ? 'poor' : signalReady ? 'ready' : 'adjust';
             const label = live.dark ? copy('Ảnh tối. Thử chiếu sáng đều vào mặt.', 'The image is dark. Try lighting your face evenly.')
+              : phoneMoving ? copy('Điện thoại đang rung hoặc đổi góc. Đặt máy cố định.', 'The phone is moving or tilting. Hold it steady.')
               : live.moved ? copy('Khuôn mặt dịch chuyển trong ảnh. Giữ yên đầu và điện thoại.', 'Your face moved in the image. Keep your head and phone steady.')
               : signalReady ? copy('Tín hiệu ổn định', 'Signal stable')
               : copy('Chưa đủ tín hiệu. Đặt cả hai mắt vào khung hình.', 'Signal is incomplete. Keep both eyes in view.');
