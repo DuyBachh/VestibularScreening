@@ -173,7 +173,7 @@ const middle = values => {
 };
 
 /** Estimate repeating inward drift and fast outward returns during each eccentric hold. */
-export function gazeMetrics(trace, points, centerY) {
+export function gazeMetrics(trace, points, centerY, angles) {
   const holds = [
     { axis: 'x', center: points.center, target: points.left },
     { axis: 'x', center: points.center, target: points.right },
@@ -186,7 +186,7 @@ export function gazeMetrics(trace, points, centerY) {
     const outward = Math.sign(target - center);
     const start = (index + 1) * 12000;
     const frames = trace.filter(sample => sample.time >= start + 1500 && sample.time < start + 12000);
-    const speeds = [], periods = [];
+    const speeds = [], angularSpeeds = [], periods = [];
     let window = [], lastReset, observed = 0;
     for (const frame of frames) {
       const position = (frame[axis] - center) * outward;
@@ -204,6 +204,10 @@ export function gazeMetrics(trace, points, centerY) {
           if (window.length >= 4 && duration >= 220 && drift >= Math.max(.003, span * .12) &&
               reset >= drift * .5 && inwardSteps >= .7 * (window.length - 1)) {
             speeds.push(1000 * drift / duration);
+            const toAngle = angles?.[axis];
+            const fromAngle = toAngle?.(center + window[0].position * outward);
+            const endAngle = toAngle?.(center + previous.position * outward);
+            if (Number.isFinite(fromAngle) && Number.isFinite(endAngle)) angularSpeeds.push(1000 * Math.abs(endAngle - fromAngle) / duration);
             if (lastReset !== undefined && time - lastReset >= 260 && time - lastReset <= 2500) periods.push(time - lastReset);
             lastReset = time;
           } else lastReset = undefined;
@@ -214,12 +218,14 @@ export function gazeMetrics(trace, points, centerY) {
       while (time - window[0].time > 1000) window.shift();
     }
     if (observed < 3000 || speeds.length < 3 || periods.length < 2) return null;
-    return { direction: index + 1, count: speeds.length, speed: middle(speeds), frequency: 1000 / middle(periods) };
+    return { direction: index + 1, count: speeds.length, speed: middle(speeds), frequency: 1000 / middle(periods),
+      angularSpeed: angularSpeeds.length >= 3 ? rounded(middle(angularSpeeds)) : null };
   }).filter(Boolean);
   const strongest = estimates.sort((a, b) => b.count - a.count)[0];
   return {
     spv: strongest ? Math.round(strongest.speed * 10000) / 10000 : null,
     beatFrequency: strongest ? rounded(strongest.frequency) : null,
     nystagmusDirection: strongest?.direction ?? null,
+    ...(angles ? { angularSpv: strongest?.angularSpeed ?? null } : {}),
   };
 }

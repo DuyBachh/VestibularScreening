@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Theo dõi mắt</title>
-<link rel="stylesheet" href="./camera.css?v=8">
+<link rel="stylesheet" href="./camera.css?v=9">
 <main>
   <header>
     <h1 id="title">Theo dõi mắt</h1>
@@ -19,9 +19,11 @@
     <summary id="angle-title"></summary>
     <p id="angle-help"></p>
     <div id="ruler" aria-hidden="true"></div>
+    <div id="vertical-ruler" aria-hidden="true" hidden></div>
     <div class="angle-fields">
       <label><span id="distance-label"></span><input id="view-distance" inputmode="decimal" type="text" maxlength="8"></label>
       <label><span id="width-label"></span><input id="target-width" inputmode="decimal" type="text" maxlength="8"></label>
+      <label id="height-field" hidden><span id="height-label"></span><input id="target-height" inputmode="decimal" type="text" maxlength="8"></label>
     </div>
   </details>
   <div class="stage" id="preview" hidden>
@@ -45,5 +47,5 @@
     <button id="stop" type="button" hidden>Dừng camera</button>
   </div>
 </main>
-<script type="module" src="./camera.mjs?v=8"></script>
+<script type="module" src="./camera.mjs?v=9"></script>
 </html>
