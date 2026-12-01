@@ -1,7 +1,7 @@
 import { cameraQuality } from './quality.mjs';
 import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=8';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
-import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=9';
+import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -36,7 +36,7 @@ const verticalTest = test === 'vertical-saccades';
 const gaze = test === 'gaze-evoked';
 const needsVertical = verticalTest || gaze;
 const transitions = anti || verticalTest || test === 'horizontal-saccades';
-const supportsAngle = test === 'smooth-pursuit' || test === 'horizontal-saccades' || needsVertical;
+const supportsAngle = test === 'smooth-pursuit' || test === 'horizontal-saccades' || test === 'okn' || needsVertical;
 const positions = [...calibrationPositions, verticalTest ? 'check-down' : 'check', ...(gaze ? ['check-down'] : [])];
 const isVerticalCheck = index => positions[index] === 'check-down';
 const stimulusSize = () => verticalTest ? stimulus.clientHeight : stimulus.clientWidth;
@@ -314,7 +314,12 @@ start.addEventListener('click', async () => {
             const phase = run.phases[index];
             return [`hold${index}`, phase?.total ? Math.round(100 * phase.valid / phase.total) : null];
           }));
-        if (test === 'okn') Object.assign(metrics, oknMetrics(run.trace, run.points, run.resized ? 0 : run.stimulusWidth, OKN_SPEED_PX_S, OKN_REVERSAL_MS));
+        if (test === 'okn') {
+          const width = run.resized ? 0 : run.stimulusWidth;
+          Object.assign(metrics, oknMetrics(
+            run.trace, run.points, width, OKN_SPEED_PX_S, OKN_REVERSAL_MS, width ? run.angle?.toAngle : undefined,
+          ));
+        }
         if (gaze) {
           const angles = run.geometry ? {
             x: run.resized ? null : run.gazeAngles?.x?.toAngle,

@@ -123,9 +123,10 @@ export function countCatchUpSaccades(trace, points, stimulusAt, durationMs) {
 }
 
 /** Engineering estimate from horizontal slow slopes followed by visible return movements. */
-export function oknMetrics(trace, points, width, stripeSpeed, reversalMs) {
+export function oknMetrics(trace, points, width, stripeSpeed, reversalMs, toAngle) {
   const span = points.right - points.left;
   const velocities = [[], []];
+  const angularVelocities = [[], []];
   const samples = [];
   if (Number.isFinite(span) && Math.abs(span) >= .03 && width > 0 && stripeSpeed > 0) {
     // Calibration targets are at 8% and 92% of the same viewport.
@@ -144,19 +145,24 @@ export function oknMetrics(trace, points, width, stripeSpeed, reversalMs) {
         const velocity = (previous.position - window[0].position) * 1000 / duration;
         const forward = window.slice(1).filter((sample, index) => sample.position >= window[index].position - 1.5).length;
         if (window.length >= 4 && duration >= 220 && forward >= .7 * (window.length - 1) &&
-            velocity >= stripeSpeed * .08 && velocity <= stripeSpeed * 2.5) velocities[phase].push(velocity);
+            velocity >= stripeSpeed * .08 && velocity <= stripeSpeed * 2.5) {
+          velocities[phase].push(velocity);
+          if (toAngle) {
+            const angles = window.map(sample => toAngle(sample.x));
+            if (angles.every(Number.isFinite)) {
+              angularVelocities[phase].push(Math.abs(angles.at(-1) - angles[0]) * 1000 / duration);
+            }
+          }
+        }
         samples.length = 0;
       }
-      samples.push({ time: point.time, position });
+      samples.push({ time: point.time, position, x: point.x });
       while (point.time - samples[0].time > 1200) samples.shift();
     }
   }
-  const medians = velocities.map(values => {
-    if (values.length < 3) return null;
-    const sorted = [...values].sort((a, b) => a - b);
-    return (sorted[Math.floor((values.length - 1) / 2)] + sorted[Math.floor(values.length / 2)]) / 2;
-  });
-  const [right, left] = medians;
+  const medianOfCycles = values => values.length >= 3 ? middle(values) : null;
+  const [right, left] = velocities.map(medianOfCycles);
+  const [angularRight, angularLeft] = angularVelocities.map(medianOfCycles);
   const bilateral = right !== null && left !== null;
   return {
     oknRightGain: right === null ? null : rounded(right / stripeSpeed),
@@ -164,6 +170,8 @@ export function oknMetrics(trace, points, width, stripeSpeed, reversalMs) {
     oknGain: bilateral ? rounded((right + left) / (2 * stripeSpeed)) : null,
     oknEyeSpeed: bilateral ? rounded((right + left) / 2) : null,
     asymmetry: bilateral ? rounded(100 * Math.abs(right - left) / (right + left)) : null,
+    ...(toAngle ? { oknAngularSpeed: angularRight === null || angularLeft === null
+      ? null : rounded((angularRight + angularLeft) / 2) } : {}),
   };
 }
 
