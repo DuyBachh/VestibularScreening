@@ -1,5 +1,5 @@
 :root{font:16px/1.45 system-ui;color:#102a43;background:#f4f7f8}
-main{max-width:38rem;margin:0 auto;padding:14px;display:grid;gap:10px}
+main{--target-height:clamp(210px,38vh,330px);max-width:38rem;margin:0 auto;padding:14px;display:grid;gap:10px}
 h1{font-size:1.35rem;line-height:1.2;margin:0 0 .35rem}
 p{margin:0}
 header p{color:#36546b;font-size:.94rem}
@@ -8,7 +8,7 @@ header p{color:#36546b;font-size:.94rem}
 .steps [aria-current=step]{background:#10566a;color:white}
 .stage{position:relative;overflow:hidden;height:clamp(112px,22vh,180px);background:#152733;border-radius:16px}
 .stimulus{position:relative;overflow:hidden;height:clamp(138px,26vh,240px);background:#102a43;border-radius:18px}
-main:is([data-step="1"],[data-step="2"]) .stimulus{height:clamp(210px,38vh,330px);order:1}
+main:is([data-step="1"],[data-step="2"]) .stimulus{height:var(--target-height);order:1}
 main:is([data-step="1"],[data-step="2"]) .feedback{order:2}
 main:is([data-step="1"],[data-step="2"]) .actions{order:3}
 main:is([data-step="1"],[data-step="2"]) .quality{order:4}
@@ -24,11 +24,13 @@ main[data-step="1"] #target{width:30px;height:30px;box-shadow:0 0 0 3px #102a43,
 #target[data-position=center]{left:50%}
 #target[data-position=right]{left:92%}
 #target[data-position=check]{left:68%}
+#target[data-position=check-down]{left:50%;top:68%}
 #angle-setup{box-shadow:inset 0 0 0 1px #d5e0e4;background:#fff;border-radius:12px;padding:10px 0;color:#102a43}
 #angle-setup summary,#angle-help,.angle-fields{margin:0 12px}
 #angle-setup summary{font-weight:650;cursor:pointer}
 #angle-help{margin-top:8px;font-size:.87rem}
 #ruler{border-block-start:2px solid #10566a;height:7px;margin:12px 0;border-inline:2px solid #10566a;box-sizing:border-box}
+#angle-setup[data-axis=vertical] #ruler{height:var(--target-height);width:9px;margin:12px auto;border:2px solid #10566a;border-inline-end:0}
 .angle-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:.83rem}
 .angle-fields label{display:grid;gap:5px}
 .angle-fields input{box-sizing:border-box;width:100%;min-height:44px;padding:6px;border:1px solid #829ab1;border-radius:8px;font:inherit;font-size:16px}

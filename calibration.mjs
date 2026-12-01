@@ -57,16 +57,18 @@ export function chooseVerticalEye(eyes) {
 
 export const ANGULAR_CHECK_POSITION = 68;
 
-export function measuredGeometry(distance, width) {
-  if (!Number.isFinite(distance) || !Number.isFinite(width) || distance < 15 || distance > 100 || width < 3 || width > 30) return null;
-  return { distance, width };
+export function measuredGeometry(distance, size) {
+  if (!Number.isFinite(distance) || !Number.isFinite(size) || distance < 15 || distance > 100 || size < 3 || size > 30) return null;
+  return { distance, size };
 }
 
-export function angularCalibration(points, geometry) {
-  const { left, center, right, check } = points;
+export function angularCalibration(points, geometry, vertical = false) {
+  const { left, center, right, check } = vertical
+    ? { left: points.up, center: points.centerY, right: points.down, check: points.checkY }
+    : points;
   if (!geometry || ![left, center, right, check].every(Number.isFinite) ||
       (center - left) * (right - center) <= 0) return null;
-  const angleAt = percent => Math.atan(geometry.width * (percent - 50) / (100 * geometry.distance)) * 180 / Math.PI;
+  const angleAt = percent => Math.atan(geometry.size * (percent - 50) / (100 * geometry.distance)) * 180 / Math.PI;
   const toAngle = value => {
     if (value < Math.min(left, right) || value > Math.max(left, right)) return null;
     const side = (value - center) / (right - center);

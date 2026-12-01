@@ -1,5 +1,5 @@
 import { cameraQuality } from './quality.mjs';
-import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=7';
+import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=8';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=7';
 
@@ -34,16 +34,22 @@ const anti = test === 'anti-saccade';
 const verticalTest = test === 'vertical-saccades';
 const needsVertical = verticalTest || test === 'gaze-evoked';
 const transitions = anti || verticalTest || test === 'horizontal-saccades';
-const supportsAngle = test === 'smooth-pursuit' || test === 'horizontal-saccades';
-const positions = [...calibrationPositions, 'check'];
+const supportsAngle = test === 'smooth-pursuit' || test === 'horizontal-saccades' || verticalTest;
+const positions = [...calibrationPositions, verticalTest ? 'check-down' : 'check'];
+const stimulusSize = () => verticalTest ? stimulus.clientHeight : stimulus.clientWidth;
+angleSetup.dataset.axis = verticalTest ? 'vertical' : 'horizontal';
 angleSetup.hidden = !supportsAngle;
 document.querySelector('#angle-title').textContent = copy('Hiệu chỉnh theo độ (tùy chọn)', 'Calibrate in degrees (optional)');
-document.querySelector('#angle-help').textContent = copy(
+document.querySelector('#angle-help').textContent = verticalTest ? copy(
+  'Đặt điện thoại cố định. Đo khoảng cách mắt đến màn hình và chiều cao vạch dọc bên dưới bằng thước. Để trống cả hai ô nếu muốn đo theo tỷ lệ ảnh.',
+  'Keep the phone fixed. Use a ruler to measure the viewing distance and the height of the vertical line below. Leave both fields blank for image-space results.',
+) : copy(
   'Đặt điện thoại cố định, đo khoảng cách từ mắt đến màn hình. Dùng thước đo chiều dài vạch bên dưới trên màn hình. Để trống cả hai ô nếu muốn đo theo tỷ lệ ảnh.',
   'Keep the phone fixed. Measure eye-to-screen distance, then use a ruler to measure the line below on the screen. Leave both fields blank for image-space results.',
 );
 document.querySelector('#distance-label').textContent = copy('Khoảng cách mắt (cm)', 'Viewing distance (cm)');
-document.querySelector('#width-label').textContent = copy('Chiều dài vạch (cm)', 'Line width (cm)');
+document.querySelector('#width-label').textContent = verticalTest ? copy('Chiều cao vạch (cm)', 'Line height (cm)')
+  : copy('Chiều dài vạch (cm)', 'Line width (cm)');
 const lightCanvas = document.createElement('canvas');
 lightCanvas.width = lightCanvas.height = 16;
 const lightContext = lightCanvas.getContext('2d', { willReadFrequently: true });
@@ -179,6 +185,22 @@ start.addEventListener('click', async () => {
     let calibration;
     let retry;
     let measurement;
+    function prepareVerticalAxis() {
+      const eye = needsVertical ? chooseVerticalEye(calibration.eyePoints) : null;
+      calibration.verticalEye = eye;
+      calibration.centerY = undefined;
+      if (eye === null) return;
+      const values = calibration.eyePoints[eye];
+      calibration.centerY = values.center.value;
+      calibration.points.centerY = values.center.value;
+      calibration.points.checkY = values['check-down']?.value;
+      calibration.noise.centerY = values.center.noise;
+      for (const direction of ['up', 'down']) {
+        calibration.points[direction] = values[direction].value;
+        calibration.noise[direction] = values[direction].noise;
+      }
+      calibration.gazePoints = { ...calibration.points, ...calibration.horizontalPoints[eye] };
+    }
     const directions = [
       copy('Giữa', 'Center'), copy('Trái', 'Left'), copy('Phải', 'Right'),
       copy('Trên', 'Up'), copy('Dưới', 'Down'),
@@ -195,6 +217,10 @@ start.addEventListener('click', async () => {
       target.hidden = false;
       stripes.hidden = true;
       const index = calibration.pending[0];
+      if (index === 5) {
+        delete calibration.points.check;
+        for (const eye of calibration.eyePoints) delete eye['check-down'];
+      }
       target.dataset.position = positions[index];
       calibrationStatus.textContent = copy(
         `${directions[index]} · Giữ mắt ở chấm vàng đến khi chấm đổi chỗ.`,
@@ -207,7 +233,8 @@ start.addEventListener('click', async () => {
       const verticalEye = calibration.verticalEye;
       const gazePoints = calibration.gazePoints;
       const geometry = calibration.geometry;
-      const angle = Math.abs(stimulus.clientWidth - calibration.stimulusWidth) <= 5 ? angularCalibration(points, geometry) : null;
+      const angle = Math.abs(stimulusSize() - calibration.stimulusSize) <= 5
+        ? angularCalibration(points, geometry, verticalTest) : null;
       calibration = undefined;
       progress.hidden = true;
       setStep(passed ? 2 : 1);
@@ -228,7 +255,8 @@ start.addEventListener('click', async () => {
         calibrate.disabled = true;
         const time = now + 2200;
         measurement = { points, centerY: calibrationCenterY, verticalEye, gazePoints, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
-          sequence: transitions ? cueSequence(test) : [], phases: [], stimulusWidth: stimulus.clientWidth, angle, geometry };
+          sequence: transitions ? cueSequence(test) : [], phases: [], stimulusWidth: stimulus.clientWidth,
+          stimulusSize: stimulusSize(), angle, geometry };
         pause.hidden = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
       }
@@ -264,7 +292,7 @@ start.addEventListener('click', async () => {
           if (metrics.angleAccepted && test === 'smooth-pursuit') {
             metrics.angularPursuitSpeed = angularPursuitSpeed(run.trace, run.angle.toAngle, stimulusAt);
           }
-          if (metrics.angleAccepted && test === 'horizontal-saccades') {
+          if (metrics.angleAccepted && transitions) {
             const peaks = run.results.filter(result => result?.angularPeak != null).map(result => result.angularPeak);
             metrics.angularSaccadePeak = peaks.length >= 3 ? Math.round(100 * peaks.reduce((sum, value) => sum + value, 0) / peaks.length) / 100 : null;
           }
@@ -340,7 +368,7 @@ start.addEventListener('click', async () => {
         calibrationStatus.textContent = copy('Nhập khoảng cách 15–100 cm và chiều dài vạch 3–30 cm, hoặc để trống cả hai.', 'Enter a distance of 15–100 cm and line width of 3–30 cm, or leave both blank.');
         return;
       }
-      if (retry?.geometry?.distance !== geometry?.distance || retry?.geometry?.width !== geometry?.width) retry = undefined;
+      if (retry?.geometry?.distance !== geometry?.distance || retry?.geometry?.size !== geometry?.size) retry = undefined;
       calibrate.disabled = true;
       calibrationStatus.hidden = false;
       status.hidden = true;
@@ -349,7 +377,7 @@ start.addEventListener('click', async () => {
       progress.hidden = false;
       setStep(1);
       calibration = retry ?? { pending: (geometry ? positions : calibrationPositions).map((_, index) => index),
-        points: {}, noise: {}, eyePoints: [{}, {}], horizontalPoints: [{}, {}], geometry, stimulusWidth: stimulus.clientWidth };
+        points: {}, noise: {}, eyePoints: [{}, {}], geometry, horizontalPoints: [{}, {}], stimulusSize: stimulusSize() };
       retry = undefined;
       showCalibrationStep(performance.now());
     };
@@ -359,6 +387,7 @@ start.addEventListener('click', async () => {
         if (calibration && now - calibration.started >= 10000) {
           const index = calibration.pending[0];
           const direction = directions[index];
+          if (index === 5 && verticalTest) prepareVerticalAxis();
           if (index === 5 && !calibrationIssue(calibration.points, calibration.centerY, calibration.noise, test)) {
             finishCalibration(true, now, copy('Điểm đối chứng thiếu mẫu. Bài vẫn chạy theo tỷ lệ ảnh.', 'The check point lacked samples. The test will use image-space results.'));
           } else {
@@ -397,7 +426,7 @@ start.addEventListener('click', async () => {
             const usable = eye == null ? live.stable && left && right : singleReady(eye) && eyesVisible[eye];
             const valid = usable && Number.isFinite(x) && Number.isFinite(y);
             measurement.total++;
-            if ((test === 'okn' || measurement.geometry) && Math.abs(stimulus.clientWidth - measurement.stimulusWidth) > 5) measurement.resized = true;
+            if ((test === 'okn' || measurement.geometry) && Math.abs(stimulusSize() - measurement.stimulusSize) > 5) measurement.resized = true;
             if (valid) measurement.trace.push({ time: now - measurement.start, x, y });
             if (measurement.phase !== undefined) {
               const phase = measurement.phases[measurement.phase] ??= { total: 0, valid: 0 };
@@ -430,7 +459,7 @@ start.addEventListener('click', async () => {
             const index = calibration.pending[0];
             if (!shifted && live.count >= 4 && !live.dark && !live.moved && now - calibration.started >= 700) {
               const position = positions[index];
-              const verticalPoint = index === 3 || index === 4;
+              const verticalPoint = index === 3 || index === 4 || (verticalTest && index === 5);
               const add = (samples, value) => (Number.isFinite(value) ? [...samples, { time: now, value }] : samples)
                 .filter(sample => now - sample.time <= 1600).slice(-12);
               if (!verticalPoint && readyForCalibration && left && right) {
@@ -442,7 +471,8 @@ start.addEventListener('click', async () => {
               if (index === 0 || verticalPoint) calibration.vertical = calibration.vertical.map((samples, eye) => add(samples, vertical[eye]));
               const point = calibrationPoint(calibration.samples);
               const estimates = calibration.vertical.map(calibrationPoint);
-              const compatible = estimates.some((estimate, eye) => estimate &&
+              const checkEye = verticalTest && index === 5 ? chooseVerticalEye(calibration.eyePoints) : null;
+              const compatible = verticalTest && index === 5 ? checkEye !== null && !!estimates[checkEye] : estimates.some((estimate, eye) => estimate &&
                 (index === 0 || calibration.eyePoints[eye].center && (index === 3 || calibration.eyePoints[eye].up)));
               const count = verticalPoint ? Math.max(...calibration.vertical.map(samples => samples.length)) : calibration.samples.length;
               progress.value = progress.max - calibration.pending.length + Math.min(.95, count / 8);
@@ -460,21 +490,7 @@ start.addEventListener('click', async () => {
                   }
                   calibration.pending.shift();
                   if (!calibration.pending.length) {
-                    const eye = needsVertical ? chooseVerticalEye(calibration.eyePoints) : null;
-                    if (eye !== null) {
-                      const values = calibration.eyePoints[eye];
-                      calibration.verticalEye = eye;
-                      calibration.centerY = values.center.value;
-                      calibration.noise.centerY = values.center.noise;
-                      for (const direction of ['up', 'down']) {
-                        calibration.points[direction] = values[direction].value;
-                        calibration.noise[direction] = values[direction].noise;
-                      }
-                      calibration.gazePoints = { ...calibration.points, ...calibration.horizontalPoints[eye] };
-                    } else {
-                      calibration.verticalEye = null;
-                      calibration.centerY = undefined;
-                    }
+                    prepareVerticalAxis();
                     const issue = calibrationIssue(calibration.points, calibration.centerY, calibration.noise, test);
                     const hint = {
                       horizontal: copy('Chưa phân biệt được trái và phải. Nhìn thẳng vào chấm ở từng mép bằng mắt, giữ mũi hướng về camera.', 'Left and right could not be distinguished. Look directly at each edge target while keeping your nose facing the camera.'),
@@ -487,7 +503,7 @@ start.addEventListener('click', async () => {
                       if (calibration.geometry) calibration.pending.push(5);
                       retry = calibration;
                     }
-                    const check = angularCalibration(calibration.points, calibration.geometry);
+                    const check = angularCalibration(calibration.points, calibration.geometry, verticalTest);
                     finishCalibration(!issue, now, issue ? hint[issue] : calibration.geometry && !check?.toAngle
                       ? copy('Điểm đối chứng chưa đạt. Bài vẫn chạy theo tỷ lệ ảnh.', 'Check point did not pass. The test will use image-space results.')
                       : undefined);
