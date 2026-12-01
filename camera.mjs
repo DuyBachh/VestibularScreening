@@ -50,7 +50,7 @@ const verticalTest = test === 'vertical-saccades';
 const gaze = test === 'gaze-evoked';
 const needsVertical = verticalTest || gaze;
 const transitions = anti || verticalTest || test === 'horizontal-saccades';
-const supportsAngle = test === 'smooth-pursuit' || test === 'horizontal-saccades' || test === 'okn' || needsVertical;
+const supportsAngle = transitions || test === 'smooth-pursuit' || test === 'okn' || gaze;
 const positions = [...calibrationPositions, verticalTest ? 'check-down' : 'check', ...(gaze ? ['check-down'] : [])];
 const isVerticalCheck = index => positions[index] === 'check-down';
 const stimulusSize = () => verticalTest ? stimulus.clientHeight : stimulus.clientWidth;
@@ -199,11 +199,13 @@ start.addEventListener('click', async () => {
     await video.play();
     if (current !== generation) return;
     phase = 'model';
-    const { FaceLandmarker, FilesetResolver } = await import(`${runtime}/vision_bundle.mjs`);
-    const files = await FilesetResolver.forVisionTasks(`${runtime}/wasm`);
+    const offline = globalThis.offlineEyeAssets;
+    const { FaceLandmarker, FilesetResolver } = offline?.vision ?? await import(`${runtime}/vision_bundle.mjs`);
+    const files = offline ? offline.files() : await FilesetResolver.forVisionTasks(`${runtime}/wasm`);
     if (current !== generation) return;
     const task = await FaceLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath, delegate: 'CPU' }, runningMode: 'VIDEO', numFaces: 1,
+      baseOptions: { ...(offline ? { modelAssetBuffer: offline.model() } : { modelAssetPath }), delegate: 'CPU' },
+      runningMode: 'VIDEO', numFaces: 1,
     });
     if (current !== generation) { task.close(); return; }
     detector = task;
@@ -359,7 +361,7 @@ start.addEventListener('click', async () => {
           if (metrics.angleAccepted && test === 'smooth-pursuit') {
             metrics.angularPursuitSpeed = angularPursuitSpeed(run.trace, run.angle.toAngle, stimulusAt);
           }
-          if (metrics.angleAccepted && transitions) {
+          if (metrics.angleAccepted && transitions && !anti) {
             const peaks = run.results.filter(result => result?.angularPeak != null).map(result => result.angularPeak);
             metrics.angularSaccadePeak = peaks.length >= 3 ? Math.round(100 * peaks.reduce((sum, value) => sum + value, 0) / peaks.length) / 100 : null;
           }
