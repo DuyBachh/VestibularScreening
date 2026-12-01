@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Theo dõi mắt</title>
-<link rel="stylesheet" href="./camera.css?v=20">
+<link rel="stylesheet" href="./camera.css?v=23">
 <main>
   <section id="npc-assist" hidden>
     <h1 id="npc-title"></h1>
@@ -34,6 +34,7 @@
     <li>Hiệu chỉnh</li>
     <li>Đo mắt</li>
   </ol>
+  <label id="preview-choice"><input id="keep-preview" type="checkbox"><span id="preview-label"></span></label>
   <label id="replay-choice" hidden><input id="record-replay" type="checkbox"><span id="record-label"></span></label>
   <section id="replay" hidden>
     <h2 id="replay-title"></h2>
@@ -78,5 +79,5 @@
     <button id="stop" type="button" hidden>Dừng camera</button>
   </div>
 </main>
-<script type="module" src="./camera.mjs?v=22"></script>
+<script type="module" src="./camera.mjs?v=23"></script>
 </html>

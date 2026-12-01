@@ -41,6 +41,13 @@ const widthInput = document.querySelector('#target-width');
 const heightInput = document.querySelector('#target-height');
 const english = new URLSearchParams(location.search).get('lang') === 'en';
 const copy = (vi, en) => english ? en : vi;
+document.querySelector('#preview-label').textContent = copy(
+  'Hiện hình camera trong lúc đo (tùy chọn)', 'Show the camera preview during tracking (optional)',
+);
+const previewChoice = document.querySelector('#keep-preview');
+previewChoice.addEventListener('change', () => {
+  document.querySelector('main').toggleAttribute('data-keep-preview', previewChoice.checked);
+});
 const replayChoice = document.querySelector('#replay-choice');
 const recordReplay = document.querySelector('#record-replay');
 const replayDone = document.querySelector('#replay-done');
@@ -100,6 +107,7 @@ const stepLabels = [copy('Chuẩn bị', 'Prepare'), copy('Hiệu chỉnh', 'Cal
 for (const [index, step] of [...steps.children].entries()) step.textContent = stepLabels[index];
 function setStep(active) {
   document.querySelector('main').dataset.step = String(active);
+  if (active === 1 && !stimulus.hidden) window.scrollTo(0, 0);
   for (const [index, step] of [...steps.children].entries()) {
     if (index === active) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');

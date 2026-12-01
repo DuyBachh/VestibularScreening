@@ -73,3 +73,34 @@ progress{width:100%;height:8px;accent-color:#10566a}
   border-radius: 50%;
   background: #145973;
 }
+
+body { margin: 0; }
+main { --target-height: clamp(160px, 45svh, 390px); }
+#preview-choice {
+  display: flex; align-items: center; gap: 10px; min-height: 44px;
+  color: #36546b; font-size: .92rem;
+}
+#preview-choice input { width: 20px; height: 20px; accent-color: #10566a; }
+main:is([data-video], [data-replay], [data-npc]) > #preview-choice,
+main:is([data-step="1"], [data-step="2"]) > #preview-choice { display: none; }
+
+/* The target stays in the same place while feedback and camera quality change below it. */
+main:has(> #stimulus:not([hidden])) > :is(header, .steps, #replay-choice) { display: none; }
+main:has(> #stimulus:not([hidden])) > #stimulus { order: -1; }
+main:has(> #stimulus:not([hidden])):not([data-keep-preview]) > #preview {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); pointer-events: none;
+}
+main:has(> #stimulus:not([hidden])) #calibrate:disabled { display: none; }
+main:has(> #stimulus:not([hidden])) .actions { order: 2; }
+main:has(> #stimulus:not([hidden])) .feedback { order: 3; }
+main:has(> #stimulus:not([hidden])) .quality { order: 4; }
+#npc-stage { background: #102a43; }
+#npc-target {
+  top: 50%; transform: translate(-50%, -50%);
+  background: #fde047; border-color: #102a43;
+}
+#npc-assist:has(#npc-target:not([hidden])):has(#npc-calibrate[hidden]) #npc-video {
+  opacity: 0;
+}
+#npc-assist:has(#npc-stage:not([hidden])) > :is(#npc-intro, label) { display: none; }
