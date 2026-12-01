@@ -48,4 +48,3 @@ yarn-error.*
 # Local documentation and exported checklists
 /docs/
 /outputs/
-/README.md
