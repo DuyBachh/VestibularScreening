@@ -260,7 +260,7 @@ start.addEventListener('click', async () => {
       calibration.samples = [];
       calibration.vertical = [[], []];
       calibration.horizontalEyes = [[], []];
-      progress.max = calibration.geometry ? positions.length : 5;
+      progress.max = (gaze ? 5 : 3) + (calibration.geometry ? (gaze ? 2 : 1) : 0);
       progress.value = progress.max - calibration.pending.length;
       target.removeAttribute('style');
       target.hidden = false;
@@ -483,7 +483,8 @@ start.addEventListener('click', async () => {
       angleSetup.hidden = true;
       progress.hidden = false;
       setStep(1);
-      calibration = retry ?? { pending: (geometry ? positions : calibrationPositions).map((_, index) => index),
+      calibration = retry ?? { pending: (geometry ? positions : calibrationPositions).map((_, index) => index)
+          .filter(index => gaze || index === 0 || index >= 5 || (verticalTest ? index >= 3 : index <= 2)),
         points: {}, noise: {}, eyePoints: [{}, {}], geometry, verticalGeometry, horizontalPoints: [{}, {}],
         stimulusSize: stimulusSize(), width: stimulus.clientWidth, height: stimulus.clientHeight };
       retry = undefined;
@@ -497,8 +498,8 @@ start.addEventListener('click', async () => {
           const direction = directions[index];
           retry = calibration;
           finishCalibration(false, now, copy(
-            `Điểm ${direction.toLowerCase()} chưa đủ mẫu. Giữ cả hai mắt trong khung rồi thử lại điểm này.`,
-            `${direction} needs more samples. Keep both eyes in frame, then retry this point.`,
+            `Điểm ${direction.toLowerCase()} chưa đủ mẫu. Giữ đầu yên, nhìn đúng chấm bằng mắt rồi thử lại điểm này.`,
+            `${direction} needs more samples. Keep your head still, look at the dot with your eyes, then retry this point.`,
           ));
         }
         if (measurement) advanceMeasurement(now);
@@ -591,13 +592,24 @@ start.addEventListener('click', async () => {
               }
               if (index === 0 || verticalPoint) calibration.vertical = calibration.vertical.map((samples, eye) => add(samples, vertical[eye]));
               const point = calibrationPoint(calibration.samples);
-              const estimates = calibration.vertical.map(calibrationPoint);
+              const away = (sample, center, noise, floor, opposite) => sample && Number.isFinite(center) &&
+                Math.abs(sample.value - center) >= Math.max(floor, 3 * Math.max(noise, sample.noise)) &&
+                (!Number.isFinite(opposite) || (sample.value - center) * (opposite - center) < 0);
+              const horizontalMatch = index !== 1 && index !== 2 || away(point, calibration.points.center,
+                calibration.noise.center, .015, index === 2 ? calibration.points.left : undefined);
+              const estimates = calibration.vertical.map((samples, eye) => {
+                const sample = calibrationPoint(samples);
+                if (index !== 3 && index !== 4) return sample;
+                const previous = calibration.eyePoints[eye];
+                return away(sample, previous.center?.value, previous.center?.noise, .006,
+                  index === 4 ? previous.up?.value : undefined) ? sample : null;
+              });
               const checkEye = isVerticalCheck(index) ? chooseVerticalEye(calibration.eyePoints) : null;
               const compatible = isVerticalCheck(index) ? checkEye !== null && !!estimates[checkEye] : estimates.some((estimate, eye) => estimate &&
                 (index === 0 || calibration.eyePoints[eye].center && (index === 3 || calibration.eyePoints[eye].up)));
               const count = verticalPoint ? Math.max(...calibration.vertical.map(samples => samples.length)) : calibration.samples.length;
               progress.value = progress.max - calibration.pending.length + Math.min(.95, count / 8);
-              if (verticalPoint ? compatible : point && (index !== 0 || compatible)) {
+              if (verticalPoint ? compatible : point && horizontalMatch && (index !== 0 || compatible)) {
                   if (index === 0 || verticalPoint) estimates.forEach((estimate, eye) => {
                     calibration.eyePoints[eye][position] = estimate;
                   });
