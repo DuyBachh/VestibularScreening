@@ -52,6 +52,7 @@ button:disabled{background:#dbe5e9;color:#36546b}
 .actions button{flex:1;min-width:0;padding:8px;font-size:.93rem}
 #stop{background:#fce8e6;color:#7d2824}
 .quality{padding:6px 10px;border-radius:8px;background:#fff4d6;color:#683b05;font-size:.86rem}
-.quality[data-stable=true]{background:#e5f5ea;color:#165736}
+.quality[data-level=ready]{background:#e5f5ea;color:#165736}
+.quality[data-level=poor]{background:#fce8e6;color:#7d2824}
 .feedback{font-size:.93rem}
 progress{width:100%;height:8px;accent-color:#10566a}

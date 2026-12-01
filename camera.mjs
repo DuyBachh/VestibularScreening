@@ -1,4 +1,4 @@
-import { cameraQuality } from './quality.mjs';
+import { cameraQuality } from './quality.mjs?v=14';
 import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=8';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
@@ -599,7 +599,7 @@ start.addEventListener('click', async () => {
             quality.hidden = false;
             const eye = measurement?.verticalEye;
             const signalReady = eye != null ? singleReady(eye) : measurement ? live.stable : readyForCalibration;
-            quality.dataset.stable = String(signalReady);
+            quality.dataset.level = live.dark || live.moved ? 'poor' : signalReady ? 'ready' : 'adjust';
             const label = live.dark ? copy('Ảnh tối. Thử chiếu sáng đều vào mặt.', 'The image is dark. Try lighting your face evenly.')
               : live.moved ? copy('Khuôn mặt dịch chuyển trong ảnh. Giữ yên đầu và điện thoại.', 'Your face moved in the image. Keep your head and phone steady.')
               : signalReady ? copy('Tín hiệu ổn định', 'Signal stable')
