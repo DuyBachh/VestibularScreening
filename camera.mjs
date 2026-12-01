@@ -3,10 +3,21 @@ import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPosi
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
 import { createReplay } from './replay.mjs?v=12';
+import { setupVideoReview } from './videoReview.mjs?v=15';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
 const modelAssetPath = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+
+async function openDetector() {
+  const offline = globalThis.offlineEyeAssets;
+  const { FaceLandmarker, FilesetResolver } = offline?.vision ?? await import(`${runtime}/vision_bundle.mjs`);
+  const files = offline ? offline.files() : await FilesetResolver.forVisionTasks(`${runtime}/wasm`);
+  return FaceLandmarker.createFromOptions(files, {
+    baseOptions: { ...(offline ? { modelAssetBuffer: offline.model() } : { modelAssetPath }), delegate: 'CPU' },
+    runningMode: 'VIDEO', numFaces: 1,
+  });
+}
 const video = document.querySelector('#video');
 const canvas = document.querySelector('#overlay');
 const drawing = canvas.getContext('2d');
@@ -199,14 +210,7 @@ start.addEventListener('click', async () => {
     await video.play();
     if (current !== generation) return;
     phase = 'model';
-    const offline = globalThis.offlineEyeAssets;
-    const { FaceLandmarker, FilesetResolver } = offline?.vision ?? await import(`${runtime}/vision_bundle.mjs`);
-    const files = offline ? offline.files() : await FilesetResolver.forVisionTasks(`${runtime}/wasm`);
-    if (current !== generation) return;
-    const task = await FaceLandmarker.createFromOptions(files, {
-      baseOptions: { ...(offline ? { modelAssetBuffer: offline.model() } : { modelAssetPath }), delegate: 'CPU' },
-      runningMode: 'VIDEO', numFaces: 1,
-    });
+    const task = await openDetector();
     if (current !== generation) { task.close(); return; }
     detector = task;
     canvas.width = video.videoWidth;
@@ -619,4 +623,14 @@ start.addEventListener('click', async () => {
       : copy('Không tải được MediaPipe. Kiểm tra mạng hoặc thử mở bằng Safari.', 'Could not load MediaPipe. Check the connection or try Safari.'));
   }
 });
+
+if (requested === 'video-review') {
+  window.stopEyeTracking = setupVideoReview({
+    copy,
+    openDetector,
+    publish: result => window.ReactNativeWebView?.postMessage(JSON.stringify({
+      ...result, test: requested, type: 'eye-result',
+    })),
+  });
+}
 

@@ -4,8 +4,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Theo dõi mắt</title>
-<link rel="stylesheet" href="./camera.css?v=14">
+<link rel="stylesheet" href="./camera.css?v=15">
 <main>
+  <section id="video-review" hidden>
+    <h1 id="review-title"></h1>
+    <p id="review-intro"></p>
+    <label><span id="review-label"></span><input id="review-file" type="file" accept="video/*,.mov,.mp4"></label>
+    <video id="review-clip" preload="auto" playsinline muted hidden></video>
+    <p id="review-status" role="status"></p>
+    <button id="review-cancel" type="button" hidden></button>
+  </section>
   <header>
     <h1 id="title">Theo dõi mắt</h1>
     <p id="intro"></p>
@@ -59,5 +67,5 @@
     <button id="stop" type="button" hidden>Dừng camera</button>
   </div>
 </main>
-<script type="module" src="./camera.mjs?v=14"></script>
+<script type="module" src="./camera.mjs?v=15"></script>
 </html>
