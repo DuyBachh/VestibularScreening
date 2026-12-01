@@ -4,7 +4,7 @@ import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt, st
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
 import { createReplay } from './replay.mjs?v=12';
 import { setupVideoReview } from './videoReview.mjs?v=15';
-import { setupNpcAssist } from './npcAssist.mjs?v=18';
+import { setupNpcAssist } from './npcAssist.mjs?v=20';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -196,7 +196,7 @@ function iris(landmarks, indices, color) {
 
 start.addEventListener('click', async () => {
   if (!navigator.mediaDevices?.getUserMedia || !drawing) {
-    status.textContent = copy('Màn này cần HTTPS và quyền camera trong Expo Go.', 'This screen needs HTTPS and camera access in Expo Go.');
+    status.textContent = copy('Camera chưa sẵn sàng. Kiểm tra quyền Camera rồi thử lại.', 'Camera is unavailable. Check camera permission and try again.');
     return;
   }
   const current = ++generation;
@@ -294,6 +294,10 @@ start.addEventListener('click', async () => {
       } : null;
       const angle = Math.abs(stimulusSize() - calibration.stimulusSize) <= 5
         ? angularCalibration(points, geometry, verticalTest) : null;
+      if (passed && geometry && !(gaze ? gazeAngles?.x && gazeAngles?.y : angle?.toAngle)) {
+        passed = false;
+        message = copy('Điểm đối chứng chưa đạt. Hiệu chỉnh lại hoặc bỏ trống số đo để chạy theo tỷ lệ ảnh.', 'Calibration check failed. Calibrate again or clear the measurements to use image-space tracking.');
+      }
       calibration = undefined;
       progress.hidden = true;
       setStep(passed ? 2 : 1);
@@ -319,6 +323,7 @@ start.addEventListener('click', async () => {
           stimulusSize: stimulusSize(), stimulusHeight: stimulus.clientHeight, angle, geometry, gazeAngles,
           sameWidth, sameHeight, verticalGeometry };
         pause.hidden = false;
+        pause.disabled = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
       }
     }
@@ -383,6 +388,7 @@ start.addEventListener('click', async () => {
             metrics.angularSaccadePeak = peaks.length >= 3 ? Math.round(100 * peaks.reduce((sum, value) => sum + value, 0) / peaks.length) / 100 : null;
           }
         }
+        metrics.pauseCount = run.pauseCount ?? 0;
         const trace = [];
         for (const sample of run.trace) {
           const bin = Math.floor(sample.time / 500);
@@ -425,20 +431,30 @@ start.addEventListener('click', async () => {
         calibrationStatus.textContent = copy(`Đang đo · ${duration - second} giây còn lại`, `Measuring · ${duration - second} seconds left`);
       }
     }
+    function pauseMeasurement(now, signalLost) {
+      measurement.pausedAt = now;
+      measurement.pauseCount = (measurement.pauseCount ?? 0) + 1;
+      measurement.signalLost = signalLost;
+      measurement.samples = [];
+      measurement.cue = undefined;
+      target.hidden = true;
+      stripes.hidden = true;
+      pause.disabled = signalLost;
+      pause.textContent = copy('Tiếp tục', 'Resume');
+      calibrationStatus.textContent = signalLost
+        ? copy('Đã tạm dừng vì mất tín hiệu. Chỉnh lại tư thế hoặc ánh sáng.', 'Paused because eye tracking was lost. Adjust your position or lighting.')
+        : copy(`Đã tạm dừng · lần ${measurement.pauseCount}`, `Paused · ${measurement.pauseCount} times`);
+    }
     pause.onclick = () => {
-      if (!measurement) return;
+      if (!measurement || pause.disabled) return;
       const now = performance.now();
       if (measurement.pausedAt === undefined) {
-        measurement.pausedAt = now;
-        measurement.samples = [];
-        measurement.cue = undefined;
-        target.hidden = true;
-        stripes.hidden = true;
-        pause.textContent = copy('Tiếp tục', 'Resume');
-        calibrationStatus.textContent = copy('Đã tạm dừng', 'Paused');
+        pauseMeasurement(now, false);
       } else {
         measurement.start += now - measurement.pausedAt;
         measurement.pausedAt = undefined;
+        measurement.signalLost = false;
+        measurement.signalLostAt = undefined;
         measurement.second = undefined;
         pause.textContent = copy('Tạm dừng', 'Pause');
       }
@@ -479,18 +495,11 @@ start.addEventListener('click', async () => {
         if (calibration && now - calibration.started >= 10000) {
           const index = calibration.pending[0];
           const direction = directions[index];
-          if (index >= 5) prepareVerticalAxis();
-          if (index >= 5 && !calibrationIssue(calibration.points, calibration.centerY, calibration.noise, test)) {
-            calibration.pending.shift();
-            if (calibration.pending.length) showCalibrationStep(now);
-            else finishCalibration(true, now, copy('Điểm đối chứng thiếu mẫu. Bài vẫn chạy với các trục hợp lệ.', 'A check point lacked samples. The test will use the available calibration.'));
-          } else {
-            retry = calibration;
-            finishCalibration(false, now, copy(
+          retry = calibration;
+          finishCalibration(false, now, copy(
             `Điểm ${direction.toLowerCase()} chưa đủ mẫu. Giữ cả hai mắt trong khung rồi thử lại điểm này.`,
             `${direction} needs more samples. Keep both eyes in frame, then retry this point.`,
-            ));
-          }
+          ));
         }
         if (measurement) advanceMeasurement(now);
         if (current !== generation) return;
@@ -515,6 +524,18 @@ start.addEventListener('click', async () => {
           const readyForCalibration = live.count >= 4 && live.coverage >= .65 && !unstable && !live.dark;
           const singleReady = eye => live.count >= 4 && !live.dark && !unstable &&
             recent.filter(sample => sample.eyesVisible[eye]).length / live.count >= .65;
+          if (measurement && now >= measurement.start) {
+            const ready = measurement.verticalEye == null
+              ? readyForCalibration && Boolean(left && right)
+              : singleReady(measurement.verticalEye) && eyesVisible[measurement.verticalEye];
+            if (measurement.signalLost) pause.disabled = !ready;
+            else if (measurement.pausedAt === undefined) {
+              measurement.signalLostAt = ready ? undefined : measurement.signalLostAt ?? now;
+              if (measurement.signalLostAt !== undefined && now - measurement.signalLostAt >= 1500) {
+                pauseMeasurement(now, true);
+              }
+            }
+          }
           const horizontal = eyePosition(faceLandmarks[0]);
           const vertical = eyesVisible.map((visible, eye) => visible ? eyePosition(faceLandmarks[0], true, eye) : NaN);
           const anchor = faceLandmarks[0]?.[168];
@@ -611,7 +632,7 @@ start.addEventListener('click', async () => {
               }
             }
           } else {
-            calibrate.disabled = Boolean(measurement) || !readyForCalibration;
+            calibrate.disabled = Boolean(measurement);
           }
           if (now - lastStatus >= 500) {
             lastStatus = now;
@@ -654,9 +675,9 @@ if (requested === 'npc-assist') {
     copy,
     openDetector,
     phoneMoving: time => time - lastPhoneMotionAt < 400,
-    publish: type => {
+    publish: (type, result) => {
       if (type === 'eye-camera-inactive') lastPhoneMotionAt = -Infinity;
-      window.ReactNativeWebView?.postMessage(JSON.stringify({ test: requested, type }));
+      window.ReactNativeWebView?.postMessage(JSON.stringify({ test: requested, type, result }));
     },
   });
 }

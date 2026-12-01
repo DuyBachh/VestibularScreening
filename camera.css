@@ -61,3 +61,15 @@ button:disabled{background:#dbe5e9;color:#36546b}
 .quality[data-level=poor]{background:#fce8e6;color:#7d2824}
 .feedback{font-size:.93rem}
 progress{width:100%;height:8px;accent-color:#10566a}
+#npc-stage { position: relative; }
+#npc-target {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #145973;
+}

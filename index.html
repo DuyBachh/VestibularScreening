@@ -4,14 +4,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Theo dõi mắt</title>
-<link rel="stylesheet" href="./camera.css?v=18">
+<link rel="stylesheet" href="./camera.css?v=20">
 <main>
   <section id="npc-assist" hidden>
     <h1 id="npc-title"></h1>
     <p id="npc-intro"></p>
-    <div id="npc-stage" class="stage" hidden><video id="npc-video" playsinline autoplay muted></video></div>
+    <label><input id="npc-distance-mode" type="checkbox"> <span id="npc-distance-label"></span></label>
+    <div id="npc-stage" class="stage" hidden><video id="npc-video" playsinline autoplay muted></video><span id="npc-target" aria-hidden="true" hidden></span></div>
     <p id="npc-status" role="status"></p>
     <button id="npc-start" type="button"></button>
+    <button id="npc-calibrate" type="button" hidden></button>
     <button id="npc-mark" type="button" hidden></button>
     <button id="npc-finish" type="button"></button>
   </section>
@@ -76,5 +78,5 @@
     <button id="stop" type="button" hidden>Dừng camera</button>
   </div>
 </main>
-<script type="module" src="./camera.mjs?v=18"></script>
+<script type="module" src="./camera.mjs?v=21"></script>
 </html>
