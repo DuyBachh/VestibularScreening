@@ -86,8 +86,15 @@ let stream;
 let detector;
 let request;
 let generation = 0;
+let measuring = false;
+
+function postCameraMessage(payload) {
+  window.ReactNativeWebView?.postMessage(JSON.stringify({ ...payload, test }));
+}
 
 function closeCamera(message = idle) {
+  if (measuring) postCameraMessage({ type: 'eye-run-cancelled' });
+  measuring = false;
   generation++;
   cancelAnimationFrame(request);
   stream?.getTracks().forEach(track => track.stop());
@@ -284,6 +291,10 @@ start.addEventListener('click', async () => {
     function advanceMeasurement(now) {
       const run = measurement;
       if (run.pausedAt !== undefined || now < run.start) return;
+      if (!measuring) {
+        measuring = true;
+        postCameraMessage({ type: 'eye-run-started' });
+      }
       const elapsed = now - run.start;
       const cue = stimulusAt(test, elapsed, run.sequence);
       if (transitions && run.cue !== undefined && run.cueIndex !== cue?.cue && (!anti || run.position !== 'center')) {
@@ -338,11 +349,12 @@ start.addEventListener('click', async () => {
           ? copy(`Độ trễ trung vị ước tính ${median} ms · ${count}/${run.results.length} lượt hợp lệ.`, `Estimated median latency ${median} ms · ${count}/${run.results.length} valid cues.`)
           : copy(`Chưa đủ tín hiệu để tính độ trễ · ${count}/${run.results.length} lượt hợp lệ.`, `Insufficient signal to estimate latency · ${count}/${run.results.length} valid cues.`);
         measurement = undefined;
+        measuring = false;
         closeCamera(outcome);
-        window.ReactNativeWebView?.postMessage(JSON.stringify({
-          type: 'eye-result', test, total: run.total, valid: run.trace.length,
+        postCameraMessage({
+          type: 'eye-result', total: run.total, valid: run.trace.length,
           latencyMs: median, validCues: count, cues: run.results.length, trace, metrics,
-        }));
+        });
         return;
       }
       target.hidden = cue.stripes !== undefined;
