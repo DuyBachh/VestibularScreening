@@ -2,6 +2,7 @@ import { cameraQuality } from './quality.mjs';
 import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=8';
 import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
+import { createReplay } from './replay.mjs?v=12';
 
 const version = '0.10.21';
 const runtime = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${version}`;
@@ -28,6 +29,19 @@ const widthInput = document.querySelector('#target-width');
 const heightInput = document.querySelector('#target-height');
 const english = new URLSearchParams(location.search).get('lang') === 'en';
 const copy = (vi, en) => english ? en : vi;
+const replayChoice = document.querySelector('#replay-choice');
+const recordReplay = document.querySelector('#record-replay');
+const replayDone = document.querySelector('#replay-done');
+const replay = createReplay({
+  panel: document.querySelector('#replay'), main: document.querySelector('main'),
+  video: document.querySelector('#replay-video'), overlay: document.querySelector('#replay-overlay'),
+  status: document.querySelector('#replay-status'), next: replayDone, copy,
+  play: document.querySelector('#replay-play'), seek: document.querySelector('#replay-seek'),
+});
+replayChoice.hidden = !replay.supported;
+document.querySelector('#record-label').textContent = copy('Quay không tiếng để xem chậm ngay sau lượt đo (tùy chọn).', 'Record without sound for immediate slow-motion review (optional).');
+document.querySelector('#replay-title').textContent = copy('Xem chậm chuyển động mắt', 'Review eye movement in slow motion');
+replayDone.textContent = copy('Xóa video và xem kết quả', 'Discard video and view results');
 const requested = new URLSearchParams(location.search).get('test');
 const test = Object.hasOwn(protocols, requested) ? requested : 'horizontal-saccades';
 const [name, vi, en] = protocols[test];
@@ -92,9 +106,13 @@ function postCameraMessage(payload) {
   window.ReactNativeWebView?.postMessage(JSON.stringify({ ...payload, test }));
 }
 
-function closeCamera(message = idle) {
+function closeCamera(message = idle, keepReplay = false) {
   if (measuring) postCameraMessage({ type: 'eye-run-cancelled' });
   measuring = false;
+  if (!keepReplay) replay.dispose();
+  replayChoice.hidden = !replay.supported;
+  recordReplay.disabled = false;
+  recordReplay.checked = false;
   generation++;
   cancelAnimationFrame(request);
   stream?.getTracks().forEach(track => track.stop());
@@ -147,7 +165,7 @@ stop.addEventListener('click', () => closeCamera());
 
 function iris(landmarks, indices, color) {
   const ring = indices.map(index => landmarks?.[index]);
-  if (ring.some(point => !point || !(point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1))) return false;
+  if (ring.some(point => !point || !(point.x >= 0 && point.x <= 1 && point.y >= 0 && point.y <= 1))) return null;
   const x = ring.reduce((sum, point) => sum + point.x, 0) / ring.length;
   const y = ring.reduce((sum, point) => sum + point.y, 0) / ring.length;
   drawing.strokeStyle = color;
@@ -155,7 +173,7 @@ function iris(landmarks, indices, color) {
   drawing.beginPath();
   drawing.arc(x * canvas.width, y * canvas.height, 6, 0, Math.PI * 2);
   drawing.stroke();
-  return true;
+  return { x, y, color };
 }
 
 start.addEventListener('click', async () => {
@@ -293,6 +311,9 @@ start.addEventListener('click', async () => {
       if (run.pausedAt !== undefined || now < run.start) return;
       if (!measuring) {
         measuring = true;
+        run.replayRequested = recordReplay.checked;
+        recordReplay.disabled = true;
+        if (run.replayRequested) replay.start(stream);
         postCameraMessage({ type: 'eye-run-started' });
       }
       const elapsed = now - run.start;
@@ -355,11 +376,12 @@ start.addEventListener('click', async () => {
           : copy(`Chưa đủ tín hiệu để tính độ trễ · ${count}/${run.results.length} lượt hợp lệ.`, `Insufficient signal to estimate latency · ${count}/${run.results.length} valid cues.`);
         measurement = undefined;
         measuring = false;
-        closeCamera(outcome);
         postCameraMessage({
-          type: 'eye-result', total: run.total, valid: run.trace.length,
+          type: 'eye-result', replay: Boolean(run.replayRequested), total: run.total, valid: run.trace.length,
           latencyMs: median, validCues: count, cues: run.results.length, trace, metrics,
         });
+        if (run.replayRequested) replay.finish(() => postCameraMessage({ type: 'eye-replay-closed' }));
+        closeCamera(outcome, run.replayRequested);
         return;
       }
       target.hidden = cue.stripes !== undefined;
@@ -460,9 +482,12 @@ start.addEventListener('click', async () => {
           drawing.clearRect(0, 0, canvas.width, canvas.height);
           const left = iris(faceLandmarks[0], [474, 475, 476, 477], '#68f7a6');
           const right = iris(faceLandmarks[0], [469, 470, 471, 472], '#ffb35d');
+          if (measurement?.replayRequested) {
+            replay.sample(now, measurement.pausedAt === undefined ? [left, right].filter(Boolean) : []);
+          }
           if (processed % 3 === 0) lastLight = sampleLight();
-          const eyesVisible = [right, left];
-          recent.push({ time: now, both: left && right, eyesVisible, light: lastLight, anchor: faceLandmarks[0]?.[168] });
+          const eyesVisible = [Boolean(right), Boolean(left)];
+          recent.push({ time: now, both: Boolean(left && right), eyesVisible, light: lastLight, anchor: faceLandmarks[0]?.[168] });
           recent = recent.filter(sample => now - sample.time <= 1000);
           processed++;
           const live = cameraQuality(recent, now);

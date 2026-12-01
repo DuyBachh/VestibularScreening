@@ -16,6 +16,17 @@ main:is([data-step="1"],[data-step="2"]) .stage{order:5;height:clamp(80px,15vh,1
 main[data-step="1"] .stage{height:clamp(80px,15vh,115px)}
 #stripes{position:absolute;inset:0;background:repeating-linear-gradient(90deg,#102a43 0 14px,#f4f7f8 14px 28px)}
 video,canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);object-fit:contain}
+#replay-choice:not([hidden]){display:flex;align-items:center;gap:9px;padding:10px;min-height:28px;border-radius:12px;background:#e7edf1;font-size:.9rem}
+#replay-choice input{width:20px;height:20px;accent-color:#10566a}
+main[data-replay] > :not(#replay){display:none}
+#replay:not([hidden]){display:grid;gap:12px}
+#replay h2{margin:0;font-size:1.3rem}
+.replay-stage{height:clamp(180px,45vh,380px)}
+.replay-stage video,.replay-stage canvas{transform:none}
+.replay-stage:has(video[hidden]){display:none}
+#replay-overlay{pointer-events:none}
+#replay-seek{width:100%;margin:0;accent-color:#10566a}
+#replay-play{background:#e7edf1;color:#10566a}
 #target{position:absolute;top:50%;width:24px;height:24px;border-radius:50%;background:#fde047;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #102a43}
 main[data-step="1"] #target{width:30px;height:30px;box-shadow:0 0 0 3px #102a43,0 0 0 5px #fff6c9}
 #target[data-position=up]{left:50%;top:8%}
