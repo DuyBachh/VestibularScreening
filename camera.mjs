@@ -1,6 +1,6 @@
 import { cameraQuality } from './quality.mjs?v=14';
 import { angularCalibration, calibrationIssue, calibrationPoint, calibrationPositions, chooseVerticalEye, eyePosition, measuredGeometry } from './calibration.mjs?v=8';
-import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt } from './protocol.mjs?v=4';
+import { cueSequence, OKN_REVERSAL_MS, OKN_SPEED_PX_S, protocols, stimulusAt, stimulusGeometryMetrics } from './protocol.mjs?v=5';
 import { angularPursuitSpeed, countCatchUpSaccades, gazeMetrics, oknMetrics, pursuitMetrics, scoreTransition, transitionMetrics } from './metrics.mjs?v=11';
 import { createReplay } from './replay.mjs?v=12';
 import { setupVideoReview } from './videoReview.mjs?v=15';
@@ -284,6 +284,7 @@ start.addEventListener('click', async () => {
       const verticalEye = calibration.verticalEye;
       const gazePoints = calibration.gazePoints;
       const geometry = calibration.geometry;
+      const verticalGeometry = calibration.verticalGeometry;
       const sameWidth = Math.abs(stimulus.clientWidth - calibration.width) <= 5;
       const sameHeight = Math.abs(stimulus.clientHeight - calibration.height) <= 5;
       const gazeAngles = gaze && geometry && gazePoints ? {
@@ -314,7 +315,8 @@ start.addEventListener('click', async () => {
         const time = now + 2200;
         measurement = { points, centerY: calibrationCenterY, verticalEye, gazePoints, position: 'center', start: time, samples: [], results: [], trace: [], total: 0,
           sequence: transitions ? cueSequence(test) : [], phases: [], stimulusWidth: stimulus.clientWidth,
-          stimulusSize: stimulusSize(), stimulusHeight: stimulus.clientHeight, angle, geometry, gazeAngles };
+          stimulusSize: stimulusSize(), stimulusHeight: stimulus.clientHeight, angle, geometry, gazeAngles,
+          sameWidth, sameHeight, verticalGeometry };
         pause.hidden = false;
         pause.textContent = copy('Tạm dừng', 'Pause');
       }
@@ -366,6 +368,9 @@ start.addEventListener('click', async () => {
           }
         }
         if (test === 'smooth-pursuit') metrics.correctiveSaccades = countCatchUpSaccades(run.trace, run.points, stimulusAt, 60000);
+        const geometryStable = !run.resized && (verticalTest ? run.sameHeight : run.sameWidth);
+        Object.assign(metrics, stimulusGeometryMetrics(test, geometryStable ? run.geometry : null, run.stimulusWidth,
+          run.sameHeight && !run.heightChanged ? run.verticalGeometry : null));
         if (run.geometry && !gaze) {
           metrics.angleCheckError = run.angle?.error == null ? null : Math.round(run.angle.error * 100) / 100;
           metrics.angleAccepted = !run.resized && run.angle?.toAngle ? 1 : 0;
