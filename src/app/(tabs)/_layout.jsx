@@ -22,7 +22,7 @@ export default function TabLayout() {
     tabBarLabel: ({ focused, color, children }) => <Text maxFontSizeMultiplier={1.3} style={[styles.label, { color, fontWeight: focused ? '700' : '400' }]}>{children}</Text>,
     tabBarItemStyle: styles.item,
     headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text,
-    tabBarStyle: { backgroundColor: '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCE4EB', height: 64 + insets.bottom, paddingTop: 7, paddingBottom: Math.max(insets.bottom, 8), elevation: 0, shadowOpacity: 0 },
+    tabBarStyle: { backgroundColor: '#FFFFFF', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, height: 64 + insets.bottom, paddingTop: 7, paddingBottom: Math.max(insets.bottom, 8), elevation: 0, shadowOpacity: 0 },
   }}>
     <Tabs.Screen name="index" options={{ title: t("Trang chủ"), tabBarIcon: ({ color }) => <TabIcon color={color} name={{ ios: 'house', android: 'home', web: 'home' }} /> }} />
     <Tabs.Screen name="patients" options={{ title: t("Bệnh nhân"), headerShown: false, tabBarIcon: ({ color }) => <TabIcon color={color} name={{ ios: 'person.2', android: 'group', web: 'group' }} /> }} />
@@ -33,5 +33,5 @@ export default function TabLayout() {
 const styles = StyleSheet.create({
   item: { paddingHorizontal: 2 }, icon: { width: 25, height: 25, alignItems: 'center', justifyContent: 'center' }, symbol: { width: 21, height: 21 },
   targetDot: { position: 'absolute', width: 4, height: 4, borderRadius: 2 },
-  label: { fontSize: 11, lineHeight: 16, marginTop: 3, textAlign: 'center' },
+  label: { fontSize: 12, lineHeight: 17, marginTop: 3, textAlign: 'center' },
 });

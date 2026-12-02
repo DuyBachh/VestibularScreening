@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Theo dõi mắt</title>
+<link rel="stylesheet" href="./camera.css?v=24">
+<main>
+  <section id="npc-assist" hidden>
+    <h1 id="npc-title"></h1>
+    <p id="npc-intro"></p>
+    <label><input id="npc-distance-mode" type="checkbox"> <span id="npc-distance-label"></span></label>
+    <div id="npc-stage" class="stage" hidden><video id="npc-video" playsinline autoplay muted></video><span id="npc-target" aria-hidden="true" hidden></span></div>
+    <p id="npc-status" role="status"></p>
+    <button id="npc-start" type="button"></button>
+    <button id="npc-calibrate" type="button" hidden></button>
+    <button id="npc-mark" type="button" hidden></button>
+    <button id="npc-finish" type="button"></button>
+  </section>
+  <section id="video-review" hidden>
+    <h1 id="review-title"></h1>
+    <p id="review-intro"></p>
+    <label><span id="review-label"></span><input id="review-file" type="file" accept="video/*,.mov,.mp4"></label>
+    <video id="review-clip" preload="auto" playsinline muted hidden></video>
+    <p id="review-status" role="status"></p>
+    <button id="review-cancel" type="button" hidden></button>
+  </section>
+  <header>
+    <h1 id="title">Theo dõi mắt</h1>
+    <p id="intro"></p>
+  </header>
+  <ol class="steps" id="steps" aria-label="Tiến trình bài kiểm tra">
+    <li aria-current="step">Chuẩn bị</li>
+    <li>Hiệu chỉnh</li>
+    <li>Đo mắt</li>
+  </ol>
+  <details id="capture-options">
+    <summary id="options-label">Tùy chọn camera</summary>
+  <label id="preview-choice"><input id="keep-preview" type="checkbox"><span id="preview-label"></span></label>
+  <label id="replay-choice" hidden><input id="record-replay" type="checkbox"><span id="record-label"></span></label>
+  </details>
+  <section id="replay" hidden>
+    <h2 id="replay-title"></h2>
+    <p id="replay-status" role="status"></p>
+    <div class="stage replay-stage">
+      <video id="replay-video" playsinline muted disablepictureinpicture disableremoteplayback hidden></video>
+      <canvas id="replay-overlay" aria-hidden="true"></canvas>
+    </div>
+    <button id="replay-play" type="button" hidden></button>
+    <input id="replay-seek" type="range" min="0" value="0" step="0.1" hidden>
+    <button id="replay-done" type="button"></button>
+  </section>
+  <details id="angle-setup" hidden>
+    <summary id="angle-title"></summary>
+    <p id="angle-help"></p>
+    <div id="ruler" aria-hidden="true"></div>
+    <div id="vertical-ruler" aria-hidden="true" hidden></div>
+    <div class="angle-fields">
+      <label><span id="distance-label"></span><input id="view-distance" inputmode="decimal" type="text" maxlength="8"></label>
+      <label><span id="width-label"></span><input id="target-width" inputmode="decimal" type="text" maxlength="8"></label>
+      <label id="height-field" hidden><span id="height-label"></span><input id="target-height" inputmode="decimal" type="text" maxlength="8"></label>
+    </div>
+  </details>
+  <div class="stage" id="preview" hidden>
+    <video id="video" playsinline autoplay muted aria-hidden="true"></video>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+  </div>
+  <p id="quality" class="quality" hidden></p>
+  <div id="stimulus" class="stimulus" aria-hidden="true" hidden>
+    <div id="stripes" hidden></div>
+    <span id="target" data-position="center" hidden></span>
+  </div>
+  <div class="feedback">
+    <p id="status" role="status"></p>
+    <p id="calibration-status" role="status" hidden></p>
+    <progress id="progress" value="0" max="5" aria-label="Tiến độ hiệu chỉnh" hidden></progress>
+  </div>
+  <div class="actions">
+    <button id="calibrate" type="button" hidden></button>
+    <button id="pause" type="button" hidden></button>
+    <button id="start" type="button">Bật camera trước</button>
+    <button id="stop" type="button" hidden>Dừng camera</button>
+  </div>
+</main>
+<script type="module" src="./camera.mjs?v=24"></script>
+</html>

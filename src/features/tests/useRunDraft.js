@@ -23,7 +23,7 @@ export function useRunDraft(owner) {
     // recreate a row removed by account clearing or a successful session save.
     if (previous) void previous.writer.flush().catch(() => {}).finally(() => previous.writer.close());
   }, [owner]);
-  const prepare = useCallback(async (/** @type {{id: string, patientId: string | null, testId: string, startedAt: string, withCamera: boolean, batteryRef?: {batteryId: string,ordinal: number}}} */ run) => {
+  const prepare = useCallback(async (/** @type {{id: string, patientId: string | null, testId: string, startedAt: string, withCamera: boolean, plannedMs?: number, deviceModel?: string, batteryRef?: {batteryId: string,ordinal: number}}} */ run) => {
     const account = currentOwner.current;
     if (!account) return;
     const isCurrent = () => mounted.current && currentOwner.current === account;

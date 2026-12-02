@@ -13,9 +13,13 @@ import { sessionDatabase } from '../../services/sessionDatabase';
 import { testName, sessionDate } from '../../features/tests/SessionHistoryScreen';
 import { colors } from '../../constants/theme';
 import { SessionReportActions } from '../../features/tests/SessionReportActions';
+import { readEyeResult } from '../../features/tests/eyeResult.js';
+import { EyeResultPlot } from '../../features/tests/EyeResultPlot';
+import { EyeResultSummary } from '../../features/tests/EyeResultSummary';
+import { formatNpcDistance, readNpcResult } from '../../features/tests/npcResult';
 
 export default function SessionDetail() {
-  useLanguage();
+  const language = useLanguage();
   const { id } = useLocalSearchParams();
   const auth = useAuth();
   const owner = auth.isSignedIn ? auth.session?.user.id : undefined;
@@ -45,6 +49,8 @@ export default function SessionDetail() {
     return () => { requestSequence.current++; };
   }, [loadSession]));
   const item = data && data.owner === owner && data.item.id === id ? data.item : null;
+  const eyeResult = readEyeResult(item?.eye_result);
+  const npc = item?.test_id === 'npc' ? readNpcResult(item.npc_result) : null;
   async function saveNotes() {
     if (!owner || typeof id !== 'string' || saving) return;
     setSaving(true); setError(''); setMessage('');
@@ -58,8 +64,12 @@ export default function SessionDetail() {
   }
   return <Screen title={t("Chi tiết lượt kiểm tra")} subtitle={t("Thông tin mô phỏng học tập, không phải kết quả chẩn đoán.")}>
     {loading ? <Text style={styles.body}>{t("Đang tải…")}</Text> : item ? <>
-      <Card title={testName(item.test_id)}>{item.patient_name || t("Không gắn hồ sơ")}{item.patient_code ? ` · ${item.patient_code}` : ''}{'\n'}{item.status === 'completed' ? t("Hoàn tất bài mô phỏng") : t("Đã hủy")} · {Math.round(item.elapsed_ms / 1000)} {t(" giây thực hiện")}{'\n'}{t("Bắt đầu: ")}{sessionDate(item.started_at)}{'\n'}{t("Kết thúc: ")}{sessionDate(item.ended_at)}</Card>
-      <Card title="Camera">{item.camera_status === 'not_used' ? t("Không ghi video trong lượt này.") : item.camera_status === 'error' ? t("Có lỗi ghi/xóa camera. Không coi là ghi hình thành công.") : t("Đã ghi và xóa {0} đoạn video tạm.", [item.deleted_segments])}{'\n'}{t("Lịch sử không chứa video, dữ liệu đồng tử hoặc chỉ số mắt.")}</Card>
+      <Card title={testName(item.test_id)}>{item.patient_name || t("Không gắn hồ sơ")}{item.patient_code ? ` · ${item.patient_code}` : ''}{'\n'}
+        {npc ? sessionDate(item.ended_at) : `${item.status === 'completed' ? t("Hoàn tất bài mô phỏng") : t("Đã hủy")} · ${Math.round(item.elapsed_ms / 1000)}${t(" giây thực hiện")}\n${t("Bắt đầu: ")}${sessionDate(item.started_at)}\n${t("Kết thúc: ")}${sessionDate(item.ended_at)}`}
+      </Card>
+      {npc ? <Card title={t(npc.source === 'camera' ? 'Khoảng cách ước tính bằng camera' : 'Kết quả ghi bằng thước')}>{t('Mất hội tụ: {0} cm', [formatNpcDistance(npc.near, language)])}{'\n'}{t('Hồi phục: {0} cm', [formatNpcDistance(npc.recovery, language)])}</Card> : eyeResult ? <EyeResultSummary result={eyeResult} test={item.test_id} /> : <Card title="Camera">{item.camera_status === 'not_used' ? t("Không ghi video trong lượt này.") : item.camera_status === 'error' ? t("Có lỗi ghi/xóa camera. Không coi là ghi hình thành công.") : t("Đã ghi và xóa {0} đoạn video tạm.", [item.deleted_segments])}{'\n'}{t("Lịch sử không chứa video, dữ liệu đồng tử hoặc chỉ số mắt.")}</Card>}
+      {!eyeResult && item.pause_count != null ? <Card title={t('Số lần tạm dừng')}>{item.pause_count.toString()}</Card> : null}
+      {eyeResult ? <EyeResultPlot trace={eyeResult.trace} durationMs={item.elapsed_ms} /> : null}
       <Field label={t("Ghi chú phiên")} value={notes} onChangeText={(value) => { setNotes(value); setMessage(''); }} maxLength={1000} multiline style={{ minHeight: 120 }} onActivity={auth.recordActivity} />
       <Button onPress={saveNotes} loading={saving}>{t("Lưu ghi chú")}</Button>
       {message ? <Text style={styles.body}>{message}</Text> : null}
@@ -69,4 +79,4 @@ export default function SessionDetail() {
     {error ? <><Text style={styles.error}>{error}</Text><Button secondary onPress={() => { void loadSession(); }}>{t("Tải lại phiên")}</Button></> : null}
   </Screen>;
 }
-const styles = StyleSheet.create({ body: { color: colors.muted, fontSize: 16, lineHeight: 25 }, error: { color: colors.danger, fontSize: 16, lineHeight: 25 } });
+const styles = StyleSheet.create({ body: { color: colors.muted, fontSize: 17, lineHeight: 25 }, error: { color: colors.danger, fontSize: 17, lineHeight: 25 } });

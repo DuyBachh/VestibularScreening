@@ -9,6 +9,7 @@ import { buildBatteryReport } from '../features/tests/batteryReport';
 import { shareGeneratedPdf } from '../features/tests/reportSharingFlow';
 
 import { activityDatabase } from './activityDatabase';
+import { selectedReferenceGroup } from './referencePreference';
 
 let busy = false;
 /** @param {{ownerId: string,batteryId: string,mode: 'print' | 'share',isCurrent: () => boolean,reporter?: import('../features/auth/reportBranding').ReportBranding}} options */
@@ -21,8 +22,8 @@ export async function exportBatteryReport({ ownerId, batteryId, mode, isCurrent,
     if (!isCurrent()) return;
     const battery = await batteryDatabase.get(ownerId, batteryId);
     if (!battery || !isCurrent()) throw new Error(t('Chuỗi không còn tồn tại hoặc hồ sơ đã thay đổi.'));
-    const logoData = await brandingDatabase.getLogo(ownerId);
-    const html = buildBatteryReport(battery, { ...reporter, logoData }, language);
+    const [logoData, group] = await Promise.all([brandingDatabase.getLogo(ownerId), selectedReferenceGroup(ownerId)]);
+    const html = buildBatteryReport(battery, { ...reporter, logoData }, language, new Date(), group);
     if (!isCurrent()) return;
     if (mode === 'print') {
       await activityDatabase.appendReport(ownerId, 'pdf_preview_requested', batteryId, 'battery');

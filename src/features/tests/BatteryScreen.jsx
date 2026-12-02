@@ -12,6 +12,7 @@ import { PatientPicker } from './PatientPicker';
 import { supportedTests } from './catalog';
 import { testPresentation } from './testPresentation';
 import { StimulusPlayer } from './StimulusPlayer';
+import { EyeCameraRun } from './EyeCameraRun';
 import { batterySummary, finishBatteryExercise, newBattery } from './batteryFlow';
 import { batteryDatabase } from '../../services/batteryDatabase';
 import { makeBatteryId } from '../../services/batteryRepository';
@@ -35,6 +36,7 @@ function BatteryContent() {
   const [camera, setCamera] = useState(false);
   const [picker, setPicker] = useState(false);
   const [stage, setStage] = useState('setup');
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [flow, setFlow] = useState(newBattery);
   const [config, setConfig] = useState(/** @type {{ownerId: string, patient: import('../../services/patientDatabase').PatientRecord | null, camera: boolean, batteryId?: string} | null} */ (null));
   const current = supportedTests[flow.results.length];
@@ -65,6 +67,7 @@ function BatteryContent() {
   function finish(result, end) {
     const next = finishBatteryExercise(flow, result, end);
     if (next === flow) return;
+    setCameraOpen(false);
     setFlow(next);
     setStage(next.finished ? 'summary' : 'rest');
   }
@@ -84,12 +87,22 @@ function BatteryContent() {
     if (config?.batteryId) await batteryDatabase.finish(ownerId, config.batteryId, flow.results.length, result, end, isCurrent);
   }
 
+  const label = t("Bài {0}/{1}", [flow.results.length + 1, supportedTests.length]);
+  if (stage === 'exercise' && current && config?.camera && cameraOpen) {
+    return <EyeCameraRun key={current.id} test={current.id} patientId={config.patient?.id ?? null}
+      battery={{ label, last: flow.results.length === supportedTests.length - 1,
+        ref: config.batteryId ? { batteryId: config.batteryId, ordinal: flow.results.length } : undefined,
+        onExit: () => setCameraOpen(false),
+        onFinish: async (result, end) => { await persistResult(result, end); finish(result, end); },
+      }} />;
+  }
+
   return <LearningScreen title={stage === 'summary' ? t("Tổng hợp chuỗi") : t("Chạy chuỗi 6 bài")} subtitle={stage === 'setup' ? t("Thiết lập một lần, nghỉ giữa các bài và lưu từng lượt riêng.") : `${config?.patient?.name || t("Không gắn hồ sơ")} · Camera ${config?.camera ? t("bật") : t("tắt")}`}>
     {stage === 'setup' ? <>
-      <View style={learningStyles.card}><Text style={learningStyles.section}>{t("Trước khi bắt đầu")}</Text><Text style={learningStyles.body}>{t("6 bài × 30 giây thực hiện, chưa gồm đếm ngược và thời gian nghỉ. Bạn chủ động bắt đầu từng bài, không tự chuyển chạy.")}</Text>
+      <View style={learningStyles.card}><Text style={learningStyles.section}>{t("Trước khi bắt đầu")}</Text><Text style={learningStyles.body}>{t("6 bài, tổng thời gian chạy 5 phút 45 giây, chưa gồm đếm ngược và thời gian nghỉ. Bạn chủ động bắt đầu từng bài, không tự chuyển chạy.")}</Text>
         {ownerId ? <SettingsRow title={patient?.name || t("Không gắn hồ sơ")} subtitle={patient ? t("{0} · Chạm để đổi", [patient.code]) : t("Chọn hồ sơ dùng chung cho cả chuỗi")} onPress={() => setPicker(true)} /> : <Text style={learningStyles.body}>{t("Bạn đang xem trước. Các lượt không lưu vào Lịch sử tài khoản.")}</Text>}
-        {Platform.OS !== 'web' ? <View style={styles.cameraRow}><View style={styles.copy}><Text style={styles.name}>{t("Camera trong chuỗi")}</Text><Text style={learningStyles.body}>{t("Không thu âm · Dọn video tạm sau mỗi đoạn")}</Text></View><Switch accessibilityLabel={t("Camera trong chuỗi")} value={camera} onValueChange={setCamera} /></View> : null}
-        <Text style={learningStyles.body}>{t('Khi đăng nhập, tổng hợp chuỗi được lưu trên thiết bị. Lưu từng lượt để giữ ghi chú trong Lịch sử; có thể giữ bản nháp hoặc bỏ lượt trước khi tiếp tục.')}</Text>
+        {Platform.OS !== 'web' ? <View style={styles.cameraRow}><View style={styles.copy}><Text style={styles.name}>{t("Theo dõi mắt bằng camera")}</Text><Text style={learningStyles.body}>{t("Hiệu chỉnh trước mỗi bài. Có thể ghi chú trước khi lưu và tiếp tục.")}</Text></View><Switch accessibilityLabel={t("Theo dõi mắt bằng camera")} value={camera} onValueChange={setCamera} /></View> : null}
+        {!camera ? <Text style={learningStyles.body}>{t('Khi đăng nhập, tổng hợp chuỗi được lưu trên thiết bị. Lưu từng lượt để giữ ghi chú trong Lịch sử; có thể giữ bản nháp hoặc bỏ lượt trước khi tiếp tục.')}</Text> : null}
         <Button loading={saving} onPress={() => { void start(); }}>{t("Bắt đầu chuỗi")}</Button>
       </View>
       <View style={learningStyles.card}><Text style={learningStyles.section}>{t("Thứ tự thực hiện")}</Text>{supportedTests.map((test, index) => <View key={test.id} style={styles.row}><Text style={styles.number}>{index + 1}</Text><View style={styles.copy}><Text style={styles.name}>{test.name}</Text><Text style={learningStyles.body}>{testPresentation(test.id).title}</Text></View></View>)}</View>
@@ -97,7 +110,10 @@ function BatteryContent() {
     {stage === 'exercise' && current && config ? <>
       <Text style={styles.badge}>{t("Bài ")}{flow.results.length + 1}/{supportedTests.length}</Text>
       <View style={styles.heading}><Text style={learningStyles.section}>{current.name}</Text><Text style={learningStyles.body}>{testPresentation(current.id).title}</Text></View>
-      <StimulusPlayer key={current.id} id={current.id} battery={{ ...config, ordinal: flow.results.length, persistResult, label: t("Bài {0}/{1}", [flow.results.length + 1, supportedTests.length]), last: flow.results.length === supportedTests.length - 1, onFinish: finish }} />
+      {config.camera ? <View style={learningStyles.card}>
+        <Text style={learningStyles.body}>{t(current.description)}</Text>
+        <Button onPress={() => setCameraOpen(true)}>{t('Bắt đầu bài kiểm tra')}</Button>
+      </View> : <StimulusPlayer key={current.id} id={current.id} battery={{ ...config, ordinal: flow.results.length, persistResult, label, last: flow.results.length === supportedTests.length - 1, onFinish: finish }} />}
       <Button secondary disabled={saving} onPress={endBeforeRun}>{t("Kết thúc chuỗi")}</Button>
     </> : null}
     {stage === 'rest' && current ? <View style={learningStyles.card}>
@@ -123,6 +139,6 @@ function BatteryContent() {
 }
 const styles = StyleSheet.create({
   cameraRow: { flexDirection: 'row', alignItems: 'center', gap: 12 }, copy: { flex: 1, gap: 4 }, heading: { gap: 5 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 }, number: { color: colors.primary, fontSize: 16, lineHeight: 24, fontWeight: '700', minWidth: 22 },
-  name: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }, badge: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '700' }, error: { color: colors.danger, fontSize: 13, lineHeight: 21 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 }, number: { color: colors.primary, fontSize: 17, lineHeight: 24, fontWeight: '700', minWidth: 22 },
+  name: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' }, badge: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '700' }, error: { color: colors.danger, fontSize: 15, lineHeight: 21 },
 });

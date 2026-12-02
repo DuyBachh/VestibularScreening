@@ -9,6 +9,7 @@ import { buildSessionReport } from '../features/tests/sessionReport';
 import { shareGeneratedPdf } from '../features/tests/reportSharingFlow';
 import { brandingDatabase } from './brandingDatabase';
 import { activityDatabase } from './activityDatabase';
+import { selectedReferenceGroup } from './referencePreference';
 
 let busy = false;
 function reportDirectory() { return new Directory(Paths.cache, 'session-reports'); }
@@ -32,8 +33,8 @@ export async function exportSessionReport({ ownerId, sessionId, mode, isCurrent,
     if (!session || !isCurrent()) throw new Error(t("Phiên không còn tồn tại hoặc tài khoản đã thay đổi."));
     const patient = session.patient_id ? await getPatient(ownerId, session.patient_id) : null;
     if (session.patient_id && !patient) throw new Error(t("Hồ sơ bệnh nhân đã bị xóa."));
-    const logoData = await brandingDatabase.getLogo(ownerId);
-    const html = buildSessionReport(session, patient, new Date(), { ...reporter, logoData }, language);
+    const [logoData, group] = await Promise.all([brandingDatabase.getLogo(ownerId), selectedReferenceGroup(ownerId)]);
+    const html = buildSessionReport(session, patient, new Date(), { ...reporter, logoData }, language, group);
     if (!isCurrent()) return;
     if (mode === 'print') {
       await activityDatabase.appendReport(ownerId, 'pdf_preview_requested', sessionId);

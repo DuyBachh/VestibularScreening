@@ -73,10 +73,11 @@ test('recovery saves once and removes the draft atomically, including late write
   const f = fixture();
   try {
     await f.repo.begin('a', run('s'), f.isCurrent);
-    await f.repo.update('a', 's', snapshot(), 1);
+    await f.repo.update('a', 's', snapshot({ pauseCount: 2 }), 1);
     await f.repo.recover('a', 's', 'Ghi chú mới nhất', f.isCurrent);
     assert.equal(await f.repo.count('a'), 0);
     assert.equal((await f.sessions.get('a', 's')).notes, 'Ghi chú mới nhất');
+    assert.equal((await f.sessions.get('a', 's')).pause_count, 2);
     assert.equal(await f.repo.update('a', 's', snapshot({ notes: 'late' }), 100), false);
     await assert.rejects(f.repo.recover('a', 's', 'duplicate', f.isCurrent));
     assert.equal((await f.sessions.list('a')).length, 1);

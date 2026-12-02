@@ -1,10 +1,12 @@
+import { testDurationMs } from './testDuration.js';
+
 // Screen-space learning animation, not a calibrated clinical OKN stimulus.
 export const OKN_STRIPE_WIDTH = 28;
 export const OKN_SPEED = 30;
 
 /** @param {number} elapsedMs @param {boolean} [preview] */
 export function oknMotionPlan(elapsedMs, preview = false) {
-  const duration = preview ? 8000 : 30000;
+  const duration = preview ? 8000 : testDurationMs('okn');
   const midpoint = duration / 2;
   const elapsed = Number.isFinite(elapsedMs) ? Math.min(duration, Math.max(0, elapsedMs)) : 0;
   const peak = midpoint / 1000 * OKN_SPEED;

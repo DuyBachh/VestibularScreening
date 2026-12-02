@@ -1,7 +1,7 @@
 import { t, getLocale, genderLabel } from '../language/language.js';
 import { useLanguage } from '../language/LanguageProvider';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Screen } from '../../components/Screen';
@@ -11,7 +11,8 @@ import { RouteButton } from '../../components/RouteButton';
 import { Notice } from '../../components/Notice';
 import { colors } from '../../constants/theme';
 import { useAuth } from '../auth/AuthProvider';
-import { createPatient, deletePatient, getPatient, isDuplicatePatientCode, updatePatient } from '../../services/patientDatabase';
+import { clinicHistoryId, createPatient, deletePatient, getPatient, isDuplicatePatientCode, updatePatient } from '../../services/patientDatabase';
+import { changeClinicPatientTrash, readClinicPatient, saveClinicPatient } from '../../services/clinicPatients';
 import { GENDERS, validatePatient } from './patientValidation';
 
 const emptyForm = { name: '', code: '', birthDate: '', gender: '', notes: '' };
@@ -37,9 +38,11 @@ function formatDate(value) {
 export default function PatientFormScreen() {
   useLanguage();
   const params = useLocalSearchParams();
+  const clinic = params.scope !== 'device';
   const patientId = typeof params.id === 'string' ? params.id : '';
   const auth = useAuth();
   const ownerId = auth.session?.user.id;
+  const [ownerLabel, setOwnerLabel] = useState('');
   const [form, setForm] = useState(emptyForm);
   const [loading, setLoading] = useState(Boolean(patientId));
   const [saving, setSaving] = useState(false);
@@ -53,11 +56,12 @@ export default function PatientFormScreen() {
     async function loadPatient() {
       if (!patientId || !ownerId) { setLoading(false); return; }
       try {
-        const patient = await getPatient(ownerId, patientId);
+        const patient = clinic ? await readClinicPatient(patientId) : await getPatient(ownerId, patientId);
         if (!active) return;
         if (!patient) {
           setError(t("Không tìm thấy hồ sơ đang sử dụng trong tài khoản này. Nếu đã xóa, hãy kiểm tra Thùng rác."));
         } else {
+          setOwnerLabel(clinic && 'owner_label' in patient ? String(patient.owner_label) : '');
           setForm({ name: patient.name, code: patient.code, birthDate: patient.birth_date, gender: GENDERS.includes(patient.gender) ? patient.gender : '', notes: patient.notes });
         }
       } catch {
@@ -66,7 +70,7 @@ export default function PatientFormScreen() {
     }
     void loadPatient();
     return () => { active = false; };
-  }, [ownerId, patientId]);
+  }, [ownerId, patientId, clinic]);
 
   /** @param {'name' | 'code' | 'birthDate' | 'gender' | 'notes'} key @param {string} value */
   function updateField(key, value) {
@@ -75,6 +79,7 @@ export default function PatientFormScreen() {
   }
 
   function openDatePicker() {
+    Keyboard.dismiss();
     const initialDate = parseLocalDate(form.birthDate);
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
@@ -99,13 +104,16 @@ export default function PatientFormScreen() {
     setSaving(true);
     setError('');
     try {
-      if (patientId) {
+      if (clinic) {
+        await saveClinicPatient(ownerId, patientId, form);
+      } else if (patientId) {
         const updated = await updatePatient(ownerId, patientId, form);
         if (!updated) { setError(t("Không tìm thấy hồ sơ để cập nhật.")); return; }
       } else {
         await createPatient(ownerId, form);
       }
-      router.replace('/patients');
+      if (router.canGoBack()) router.back();
+      else router.replace('/patients');
     } catch (saveError) {
       setError(isDuplicatePatientCode(saveError) ? t("Mã này đã được dùng trong tài khoản, kể cả hồ sơ trong thùng rác. Hãy khôi phục hồ sơ cũ hoặc chọn mã khác.") : t("Chưa lưu được hồ sơ trên thiết bị. Hãy thử lại."));
     } finally { setSaving(false); }
@@ -116,9 +124,10 @@ export default function PatientFormScreen() {
     setSaving(true);
     setError('');
     try {
-      const removed = await deletePatient(ownerId, patientId);
+      const removed = clinic ? await changeClinicPatientTrash(patientId, false) : await deletePatient(ownerId, patientId);
       if (!removed) { setError(t("Hồ sơ đã được xóa hoặc không tồn tại.")); return; }
-      router.replace('/patients');
+      if (router.canGoBack()) router.back();
+      else router.replace('/patients');
     } catch {
       setError(t("Chưa xóa được hồ sơ. Hãy thử lại."));
     } finally { setSaving(false); setConfirmDeleteOnWeb(false); }
@@ -132,7 +141,7 @@ export default function PatientFormScreen() {
     }
     Alert.alert(
       t("Chuyển hồ sơ vào thùng rác?"),
-      t("Hồ sơ và các phiên liên quan sẽ được chuyển vào thùng rác. Bạn có thể khôi phục trong 30 ngày."),
+      t("Hồ sơ sẽ được chuyển vào thùng rác. Bạn có thể khôi phục trong 30 ngày."),
       [
         { text: t("Hủy"), style: 'cancel' },
         { text: t("Chuyển vào thùng rác"), style: 'destructive', onPress: () => { void remove(); } },
@@ -144,10 +153,11 @@ export default function PatientFormScreen() {
   if (!auth.isSignedIn) return <Screen title={t("Hồ sơ bệnh nhân")}><Notice>{t("Phiên đăng nhập không còn hoạt động. Hãy đăng nhập để tiếp tục.")}</Notice><Button onPress={() => router.replace('/login')}>{t("Đăng nhập")}</Button></Screen>;
 
   return <Screen title={patientId ? t("Chỉnh sửa hồ sơ") : t("Thêm bệnh nhân")} subtitle={t("Chỉ nhập dữ liệu giả lập cho đồ án.")}>
+    {clinic && ownerLabel && !loading && !error ? <Text style={styles.label}>Phụ trách: {ownerLabel}</Text> : null}
     <Notice error>{error}</Notice>
     {loading ? <Text style={styles.loading}>{t("Đang tải hồ sơ…")}</Text> : null}
     {!loading && !error.includes(t("Không tìm thấy")) ? <>
-      {patientId ? <RouteButton href={{ pathname: '/patient-history/[id]', params: { id: patientId } }}>{t("Xem lịch sử kiểm tra của bệnh nhân")}</RouteButton> : null}
+      {patientId && ownerId ? <RouteButton href={{ pathname: '/patient-history/[id]', params: { id: clinic ? clinicHistoryId(ownerId,patientId) : patientId } }}>{t("Xem lịch sử kiểm tra của bệnh nhân")}</RouteButton> : null}
       <Field label={t("Họ và tên *")} value={form.name} onChangeText={(value) => updateField('name', value)} placeholder={t("Ví dụ: Nguyễn An")} maxLength={80} autoCapitalize="words" returnKeyType="next" />
       <Field label={t("Mã bệnh nhân")} value={form.code} onChangeText={(value) => updateField('code', value)} placeholder={t("Để trống để tự tạo mã")} maxLength={32} autoCapitalize="characters" returnKeyType="next" />
       {Platform.OS === 'web' ? <Field label={t("Ngày sinh")} value={form.birthDate} onChangeText={(value) => updateField('birthDate', value)} placeholder="YYYY-MM-DD" maxLength={10} keyboardType="numbers-and-punctuation" returnKeyType="next" /> : <View style={styles.dateGroup}>
@@ -181,7 +191,7 @@ export default function PatientFormScreen() {
       {patientId ? <>
         <Button secondary onPress={confirmDelete} disabled={saving}>{t("Chuyển vào thùng rác")}</Button>
         {confirmDeleteOnWeb ? <View style={styles.deleteConfirmation}>
-          <Notice error>{t("Hồ sơ và các phiên liên quan sẽ được giữ trong thùng rác 30 ngày. Bạn muốn chuyển vào thùng rác?")}</Notice>
+          <Notice error>{t("Hồ sơ sẽ được giữ trong thùng rác 30 ngày. Bạn muốn chuyển vào thùng rác?")}</Notice>
           <Button onPress={remove} loading={saving}>{t("Xác nhận chuyển vào thùng rác")}</Button>
           <Button secondary onPress={() => setConfirmDeleteOnWeb(false)} disabled={saving}>{t("Giữ lại hồ sơ")}</Button>
         </View> : null}
@@ -191,13 +201,13 @@ export default function PatientFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { color: colors.muted, fontSize: 16, lineHeight: 24 },
+  loading: { color: colors.muted, fontSize: 17, lineHeight: 24 },
   genderGroup: { gap: 8 },
-  label: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  label: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   genderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genderOption: { minHeight: 46, minWidth: 76, paddingHorizontal: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   genderSelected: { borderColor: colors.primary, backgroundColor: colors.tint },
-  genderText: { color: colors.muted, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  genderText: { color: colors.muted, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   genderTextSelected: { color: colors.primary },
   dateGroup: { gap: 8 },
   dateButton: { minHeight: 54, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -205,9 +215,9 @@ const styles = StyleSheet.create({
   datePlaceholder: { color: colors.placeholder },
   calendarIcon: { color: colors.primary, fontSize: 22, lineHeight: 28 },
   clearDate: { alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 2 },
-  clearDateText: { color: colors.primary, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  clearDateText: { color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   pickerPanel: { padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface },
-  pickerTitle: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
+  pickerTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
   pickerActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   pickerAction: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.muted, fontSize: 15, fontWeight: '600' },
@@ -215,5 +225,5 @@ const styles = StyleSheet.create({
   useDateText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   deleteConfirmation: { gap: 12 },
   notesInput: { minHeight: 120 },
-  helper: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  helper: { color: colors.muted, fontSize: 15, lineHeight: 21 },
 });

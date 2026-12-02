@@ -1,3 +1,4 @@
+import { MAX_TEST_DURATION_MS } from './testDuration.js';
 import { t } from '../language/language.js';
 /** Serialize native recordings and delete every returned segment before allowing another.
  * @param {{ getCamera: () => { recordAsync: (options: object) => Promise<{uri: string} | undefined>, stopRecording: () => void } | null,
@@ -23,7 +24,7 @@ export function createRecordingController({ getCamera, remove, onBusy, onError, 
     try {
       if (pending) { await remove(pending); pending = ''; }
       if (!wanted || disposed) return;
-      const video = await device.recordAsync({ maxDuration: 40, maxFileSize: 60 * 1024 * 1024, progressUpdateInterval: 0.25 });
+      const video = await device.recordAsync({ maxDuration: MAX_TEST_DURATION_MS / 1000 + 10, maxFileSize: 120 * 1024 * 1024, progressUpdateInterval: 0.25 });
       if (video?.uri) {
         pending = video.uri;
         await remove(pending);

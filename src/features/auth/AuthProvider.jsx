@@ -2,10 +2,12 @@ import { t } from '../language/language.js';
 import { useLanguage } from '../language/LanguageProvider';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { isSessionIdle } from './sessionPolicy';
+import { isSessionIdle, restoredSessionAccess } from './sessionPolicy';
+import { signupNeedsConfirmation } from './validation';
+import { activityDatabase } from '../../services/activityDatabase';
 import { accountData } from '../../services/accountData';
 import {
-  activityStorageKey, isAuthConfigured, recoveryStorageKey,
+  activityStorageKey, checkPasswordAccount, isAuthConfigured, recoveryStorageKey,
   requireSupabase, sessionStorage, sessionStorageKey, supabase,
 } from '../../services/supabase';
 
@@ -27,6 +29,7 @@ function useAuthState() {
 
   const signOut = useCallback(/** @param {string} message @param {{clearLocalOwner?: string}} options */ async (message = '', options = {}) => {
     if (closing.current) return false;
+    const departingOwner = currentOwner.current;
     closing.current = true;
     setEndingSession(true);
     if (options.clearLocalOwner !== undefined) {
@@ -46,7 +49,10 @@ function useAuthState() {
       const result = await supabase?.auth.signOut({ scope: 'local' });
       if (result?.error) {
         setNotice(t("{0}Đã khóa phiên trên thiết bị. Chưa xác nhận được việc thu hồi phiên trên máy chủ; hãy kết nối mạng rồi đăng nhập lại.", [options.clearLocalOwner ? t("Đã xóa dữ liệu cục bộ. ") : '']));
-      } else setNotice(message);
+      } else {
+        setNotice(message);
+        if (departingOwner && !options.clearLocalOwner) await activityDatabase.appendAccount(departingOwner, 'signed_out').catch(() => console.warn('Account activity unavailable'));
+      }
       await sessionStorage.removeItem(sessionStorageKey);
       await sessionStorage.removeItem(activityStorageKey);
     } catch {
@@ -95,13 +101,12 @@ function useAuthState() {
         ]);
         if (!active) return;
         if (result.error) throw result.error;
-        const previousActivity = Number(activity);
-        const expired = Boolean(result.data.session) && isSessionIdle(previousActivity, Date.now());
+        const access = restoredSessionAccess(result.data.session, marker, activity, Date.now());
         setSession(result.data.session);
-        setRecovery(marker === 'recovery' && Boolean(result.data.session));
-        setLocked((marker !== null && marker !== 'recovery') || expired);
-        lastActivity.current = previousActivity || Date.now();
-        if (expired) await signOut(t("Phiên đã hết hạn sau 15 phút không hoạt động. Vui lòng đăng nhập lại."));
+        setRecovery(access.recovery);
+        setLocked(access.locked);
+        lastActivity.current = access.lastActivity || Date.now();
+        if (access.expired) await signOut(t("Phiên đã hết hạn sau 15 phút không hoạt động. Vui lòng đăng nhập lại."));
       } catch {
         if (active) { setLocked(true); setNotice(t("Không thể khôi phục phiên đã lưu. Vui lòng đăng nhập lại.")); }
       } finally { if (active) setLoading(false); }
@@ -144,18 +149,18 @@ function useAuthState() {
     await sessionStorage.setItem(activityStorageKey, String(Date.now()));
     lastActivity.current = Date.now();
     setSession(data.session); setLocked(false); setRecovery(false); setPreview(false); setNotice('');
+    if (data.session) await activityDatabase.appendAccount(data.session.user.id, 'signed_in').catch(() => console.warn('Account activity unavailable'));
   }
 
   /** @param {string} email @param {string} password @param {string} name */
   async function registerAccount(email, password, name) {
     setLocked(true);
+    if (await checkPasswordAccount(email)) throw { code: 'user_already_exists' };
     const { data, error } = await requireSupabase().auth.signUp({ email, password, options: { data: { full_name: name } } });
     if (error) throw error;
-    if (data.session) {
-      await signOut();
-      return false;
-    }
-    return true;
+    const needsConfirmation = signupNeedsConfirmation(data);
+    if (!needsConfirmation) await signOut();
+    return needsConfirmation;
   }
 
   /** @param {string} email @param {string} token */
@@ -167,15 +172,28 @@ function useAuthState() {
     await sessionStorage.setItem(activityStorageKey, String(Date.now()));
     lastActivity.current = Date.now();
     setSession(data.session); setLocked(false); setPreview(false); setNotice('');
+    if (data.session) await activityDatabase.appendAccount(data.session.user.id, 'signed_in').catch(() => console.warn('Account activity unavailable'));
   }
 
   /** @param {string} email @param {string} token */
-  async function verifyRecovery(email, token) {
+  function verifyRecovery(email, token) {
+    return beginRecovery({ email, token, type: 'recovery' });
+  }
+
+  /** @param {string} tokenHash */
+  function verifyRecoveryLink(tokenHash) {
+    return beginRecovery({ token_hash: tokenHash, type: 'recovery' });
+  }
+
+  /** @param {import('@supabase/supabase-js').VerifyOtpParams} parameters */
+  async function beginRecovery(parameters) {
     setLocked(true);
-    await sessionStorage.setItem(recoveryStorageKey, 'recovery');
-    const { data, error } = await requireSupabase().auth.verifyOtp({ email, token, type: 'recovery' });
+    await sessionStorage.setItem(recoveryStorageKey, 'recovery-pending');
+    const { data, error } = await requireSupabase().auth.verifyOtp(parameters);
     if (error) { await sessionStorage.setItem(recoveryStorageKey, 'locked'); throw error; }
+    if (!data.session) { await sessionStorage.setItem(recoveryStorageKey, 'locked'); throw new Error(t('Liên kết khôi phục không hợp lệ hoặc đã hết hạn.')); }
     await sessionStorage.setItem(activityStorageKey, String(Date.now()));
+    await sessionStorage.setItem(recoveryStorageKey, `recovery:${data.session.user.id}`);
     lastActivity.current = Date.now();
     setSession(data.session); setRecovery(true); setLocked(false);
   }
@@ -191,7 +209,7 @@ function useAuthState() {
   return {
     session, loading, endingSession, recovery, preview, notice, isConfigured: isAuthConfigured,
     isSignedIn: Boolean(session?.user.email_confirmed_at) && !locked && !recovery,
-    signIn, signOut, registerAccount, verifySignup, verifyRecovery, updatePassword, recordActivity,
+    signIn, signOut, registerAccount, verifySignup, verifyRecovery, verifyRecoveryLink, updatePassword, recordActivity,
     enterPreview: () => { setPreview(true); setNotice(''); },
     exitPreview: () => { setPreview(false); },
   };

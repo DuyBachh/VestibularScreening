@@ -8,7 +8,7 @@ export function Card({ title, children }) {
   return <View style={styles.card}><Text style={styles.title}>{title}</Text><Text style={styles.body}>{children}</Text></View>;
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 18, gap: 8 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, borderRadius: 16, padding: 18, gap: 8 },
   title: { fontSize: 18, lineHeight: 26, fontWeight: '700', color: colors.text },
-  body: { fontSize: 16, lineHeight: 25, color: colors.muted },
+  body: { fontSize: 17, lineHeight: 25, color: colors.muted },
 });

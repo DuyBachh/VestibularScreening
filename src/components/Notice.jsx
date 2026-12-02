@@ -10,7 +10,7 @@ export function Notice({ children, error = false }) {
 }
 const styles = StyleSheet.create({
   box: { backgroundColor: colors.tint, borderRadius: 12, padding: 16, borderLeftWidth: 4, borderLeftColor: colors.primary },
-  text: { fontSize: 16, lineHeight: 25, color: colors.text },
+  text: { fontSize: 17, lineHeight: 25, color: colors.text },
   errorBox: { backgroundColor: colors.dangerTint, borderLeftColor: colors.danger },
   errorText: { color: colors.danger },
 });

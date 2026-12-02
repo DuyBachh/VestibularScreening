@@ -10,6 +10,9 @@ import { batteryDatabase } from '../../services/batteryDatabase';
 import { batteryItemSource, batteryItemStatus, recordedBatteryCounts } from './batteryRecord';
 import { supportedTests } from './catalog';
 import { SessionReportActions } from './SessionReportActions';
+import { readEyeResult } from './eyeResult.js';
+import { EyeResultSummary } from './EyeResultSummary';
+import { EyeResultPlot } from './EyeResultPlot';
 
 /** @param {{ownerId: string,patientId?: string}} props */
 export function BatteryHistoryScreen({ ownerId, patientId = '' }) {
@@ -74,15 +77,20 @@ export function BatteryResultsScreen({ ownerId, id }) {
         <Text style={styles.body}>{t('{0} hoàn tất · {1} đã hủy · {2} gián đoạn · {3} chưa thực hiện', [counts.completed, counts.cancelled, counts.interrupted, counts.remaining])}</Text><Text style={styles.status}>{t('{0}/6 lượt đã lưu vào lịch sử', [counts.saved])}</Text>
         <Text style={styles.body}>{t('Lượt còn bản nháp được ghi rõ là chưa lưu lịch sử. Khi bỏ lượt hoặc xóa bản nháp, tổng hợp chỉ giữ trạng thái/thời lượng đã xác nhận, không giữ lại ghi chú đã bỏ.')}</Text>
       </View>
-      {record.items.map((item, index) => <View key={item.testId} style={styles.card}>
+      {record.items.map((item, index) => {
+        const result = readEyeResult(item.eyeResult);
+        return <View key={item.testId} style={styles.card}>
         <Text accessibilityRole="header" style={styles.title}>{index + 1}. {supportedTests.find((test) => test.id === item.testId)?.name || item.testId}</Text>
         <Text style={styles.status}>{batteryItemStatus(item.status)}</Text><Text style={styles.body}>{batteryItemSource(item.source)}</Text>
         {item.elapsedMs !== null ? <Text style={styles.body}>{t('Thời gian thực hiện')}: {(item.elapsedMs / 1000).toFixed(1)} s</Text> : null}
         {item.status === 'interrupted' ? <Text style={styles.body}>{t('Thời lượng của lượt gián đoạn là mốc cuối đã ghi, không phải thời gian hoàn tất.')}</Text> : null}
         {item.cameraStatus === 'error' ? <Text style={styles.error}>{t('Có lỗi camera')}</Text> : null}
+        {result ? <EyeResultSummary result={result} test={item.testId} /> : null}
+        {result && item.elapsedMs ? <EyeResultPlot trace={result.trace} durationMs={item.elapsedMs} /> : null}
         <Text style={styles.note}>{item.notes || (item.source === 'discarded' || item.source === 'missing' ? t('Ghi chú đã bỏ không được giữ trong tổng hợp.') : t('Không có ghi chú.'))}</Text>
         {item.source === 'saved' && item.sessionId ? <Button secondary onPress={() => router.push({ pathname: '/sessions/[id]', params: { id: item.sessionId || '' } })}>{t('Mở lượt đã lưu')}</Button> : null}
-      </View>)}
+      </View>;
+      })}
       {record.items.some((item) => item.source === 'draft') ? <Button secondary onPress={() => router.push('/drafts')}>{t('Mở bản nháp chưa lưu')}</Button> : null}
       <SessionReportActions ownerId={ownerId} batteryId={id} notesDirty={false} saving={loading} />
       <Text style={styles.body}>{t('Hồ sơ, ghi chú và thông tin người lập được đọc theo dữ liệu hiện tại. Bản PDF đã xuất trước đó không tự thay đổi.')}</Text>
@@ -91,5 +99,5 @@ export function BatteryResultsScreen({ ownerId, id }) {
   </Screen>;
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: '#DCE4EB', borderRadius: 18, padding: 17, gap: 10 }, title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, fontWeight: '600', lineHeight: 22 }, note: { color: colors.text, fontSize: 15, lineHeight: 24 }, error: { color: colors.danger, fontSize: 14, lineHeight: 22 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, borderRadius: 18, padding: 17, gap: 10 }, title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, fontWeight: '600', lineHeight: 22 }, note: { color: colors.text, fontSize: 16, lineHeight: 24 }, error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
 });

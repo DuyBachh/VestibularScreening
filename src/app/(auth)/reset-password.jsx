@@ -2,7 +2,7 @@ import { t } from '../../features/language/language.js';
 import { useLanguage } from '../../features/language/LanguageProvider';
 import { useRef, useState } from 'react';
 import { Keyboard, Text, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { AccountField, AccountLink, AccountScreen, accountStyles as styles } from '../../features/auth/AccountUI';
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Notice';
@@ -13,12 +13,27 @@ import { validateNewPassword } from '../../features/auth/validation';
 export default function ResetPasswordScreen() {
   useLanguage();
   const auth = useAuth();
+  const { token_hash: tokenHash } = useLocalSearchParams();
   const form = useAuthForm();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   /** @type {import('react').RefObject<import('react').ComponentRef<typeof import('react-native').TextInput> | null>} */
   const confirmationInput = useRef(null);
-  if (!auth.recovery) return <Redirect href="/login" />;
+  if (!auth.recovery) {
+    if (tokenHash === undefined) return <Redirect href="/login" />;
+    const valid = typeof tokenHash === 'string' && /^[A-Za-z0-9_-]{20,256}$/.test(tokenHash);
+    return <AccountScreen title={t('Liên kết đặt lại mật khẩu')} subtitle={t('Xác nhận liên kết để tiếp tục đặt mật khẩu mới.')}>
+      <Notice error>{form.error || (!valid ? t('Liên kết khôi phục không hợp lệ hoặc đã hết hạn.') : '')}</Notice>
+      {auth.isSignedIn ? <Notice>{t('Hãy đăng xuất khỏi tài khoản hiện tại rồi mở lại liên kết email.')}</Notice> : null}
+      {valid && !auth.isSignedIn && auth.isConfigured ? <Button loading={form.busy} onPress={() => {
+        void form.run(async () => {
+          await auth.verifyRecoveryLink(tokenHash);
+          router.replace('/reset-password');
+        });
+      }}>{t('Xác nhận liên kết')}</Button> : null}
+      <AccountLink disabled={form.busy} onPress={() => router.replace(auth.isSignedIn ? '/' : '/forgot-password')}>{auth.isSignedIn ? t('Về trang chủ') : t('Quên mật khẩu')}</AccountLink>
+    </AccountScreen>;
+  }
   function submit() {
     if (form.busy) return;
     const error = validateNewPassword(password, confirmation);
