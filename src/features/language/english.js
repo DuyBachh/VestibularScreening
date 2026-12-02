@@ -1,5 +1,17 @@
 /** @type {Record<string, string>} */
 export const english = {
+  'Kiểm tra bản sao': 'Verify backup',
+  'Đã đọc bản sao: {0} hồ sơ, {1} lượt kiểm tra.': 'Backup read successfully: {0} profiles, {1} tests.',
+  'Chưa có nhóm chuẩn. Bạn có thể thử A/B bên dưới. Để đối chiếu kết quả thật, người quản lý cần cấu hình khoảng đo, đơn vị và nguồn chuẩn đã được duyệt.': 'No reference group is configured. Try the A/B example below. For real measurements, the administrator needs to configure approved ranges, units and sources.',
+  'Chỉnh sửa thông tin': 'Edit profile',
+  'Chưa bổ sung': 'Not provided',
+  'Quay lại': 'Back',
+  'Đưa mục tiêu lại gần rồi ra xa để ghi hai khoảng cách.': 'Move the target closer and then farther away to record both distances.',
+  'Xem cả 7 bài': 'View all 7 exercises',
+  'Sau': 'Next',
+  'Trước': 'Previous',
+  'Chuẩn bị bài': 'Prepare exercise',
+  'Từng bài': 'Single exercise',
   'Bật camera và bắt đầu Horizontal Saccades. Sau hiệu chỉnh, nhìn trái rồi phải, chớp mắt rồi đưa mặt ra khỏi khung. Quan sát lúc dấu mắt di chuyển và lúc mất dấu.': 'Enable the camera and start Horizontal Saccades. After calibration, look left and right, blink, then move out of frame. Watch when the markers move and when tracking is lost.',
   'Chạy riêng ba bài để so chuyển động của chấm và dải.': 'Run the three tests separately to compare dot and stripe movements.',
   'Trước lượt, xem video mới nhất trong Ảnh. Sau khi xóa video phát lại, mở Lịch sử xem đồ thị rồi kiểm tra lại Ảnh.': 'Check the latest video in Photos before starting. After deleting the replay, open History to see the trace and check Photos again.',

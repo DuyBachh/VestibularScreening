@@ -6,8 +6,11 @@ import { attachBatteryExercise } from './batteryRepository.js';
  * test_id: string, started_at: string, ended_at: string, elapsed_ms: number, status: string,
  * camera_status: string, deleted_segments: number, notes: string, device_model?: string, eye_result?: string|null, npc_result?: string|null, pause_count?: number|null }} SessionRecord */
 const ACTIVE = '(s.patient_id IS NULL OR (p.id IS NOT NULL AND p.deleted_at IS NULL))';
-const SELECT = `SELECT s.*, p.name AS patient_name, p.code AS patient_code FROM test_sessions s
+const PATIENT_JOIN = `p.name AS patient_name, p.code AS patient_code FROM test_sessions s
   LEFT JOIN patients p ON p.id = s.patient_id AND p.owner_id = s.owner_id`;
+const SELECT = `SELECT s.*, ${PATIENT_JOIN}`;
+const HISTORY_SELECT = `SELECT s.id, s.patient_id, s.test_id, s.started_at, s.ended_at,
+  s.elapsed_ms, s.status, s.camera_status, s.deleted_segments, s.notes, ${PATIENT_JOIN}`;
 /** @param {string} owner */
 function requireOwner(owner) { if (!owner?.trim()) throw new Error(t("Cần đăng nhập để lưu phiên.")); return owner; }
 
@@ -37,10 +40,10 @@ export function createSessionRepository(getDatabase) {
       else await save(db);
       return draft.id;
     },
-    /** @param {string} owner @param {string | null} patientId @param {number} limit @param {number} offset @param {string} [testId] @returns {Promise<SessionRecord[]>} */
-    async list(owner, patientId = null, limit = 30, offset = 0, testId) {
+    /** @param {string} owner @param {string | null} patientId @param {number} limit @param {number} offset @param {string} [testId] @param {boolean} [summaryOnly] @returns {Promise<SessionRecord[]>} */
+    async list(owner, patientId = null, limit = 30, offset = 0, testId, summaryOnly = false) {
       const db = await getDatabase();
-      return db.getAllAsync(`${SELECT} WHERE s.owner_id = ? AND ${ACTIVE} ${patientId ? 'AND s.patient_id = ?' : ''} ${testId ? 'AND s.test_id = ?' : ''} ORDER BY s.ended_at DESC, s.id DESC LIMIT ? OFFSET ?`,
+      return db.getAllAsync(`${summaryOnly ? HISTORY_SELECT : SELECT} WHERE s.owner_id = ? AND ${ACTIVE} ${patientId ? 'AND s.patient_id = ?' : ''} ${testId ? 'AND s.test_id = ?' : ''} ORDER BY s.ended_at DESC, s.id DESC LIMIT ? OFFSET ?`,
         [requireOwner(owner), ...(patientId ? [patientId] : []), ...(testId ? [testId] : []), Math.min(100, limit), offset]);
     },
     /** @param {string} owner @param {string} id @returns {Promise<SessionRecord | null>} */

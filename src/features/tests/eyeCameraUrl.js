@@ -5,7 +5,7 @@ export function eyeCameraUrl(base, language, test, attempt) {
     if (url.protocol !== 'https:' || url.username || url.password) return null;
     if (url.hostname.endsWith('.github.io')) {
       if (url.pathname.endsWith('/')) url.pathname += 'index.html';
-      url.searchParams.set('v', '23');
+      url.searchParams.set('v', '24');
     }
     url.searchParams.set('lang', language);
     url.searchParams.set('test', test);

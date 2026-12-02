@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLanguage } from '../language/LanguageProvider';
+import { memo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { t } from '../language/language.js';
 import { eyePlotSegments } from './eyeResult.js';
@@ -7,7 +8,8 @@ import { colors } from '../../constants/theme';
 const height = 128;
 
 /** @param {{trace?: import('./eyeResult.js').EyePoint[], durationMs: number}} props */
-export function EyeResultPlot({ trace, durationMs }) {
+function EyeResultPlotView({ trace, durationMs }) {
+  useLanguage();
   const [width, setWidth] = useState(0);
   if (!trace?.length || !durationMs) return null;
   const axes = eyePlotSegments(trace, durationMs);
@@ -33,6 +35,8 @@ export function EyeResultPlot({ trace, durationMs }) {
     <Text style={styles.label}>{t('Vị trí chuẩn hóa theo ảnh camera. Khoảng trống là đoạn thiếu mẫu.')}</Text>
   </View>;
 }
+export const EyeResultPlot = memo(EyeResultPlotView);
+
 const styles = StyleSheet.create({
   group: { gap: 6, padding: 16, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
   heading: { color: colors.text, fontSize: 18, fontWeight: '700' },

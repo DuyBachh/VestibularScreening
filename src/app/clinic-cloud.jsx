@@ -178,6 +178,10 @@ function ClinicCloud({ owner }) {
         <Text style={styles.body}>{own ? date(own.updated_at) : t('Chưa có bản sao của bạn.')}</Text>
         <Button disabled={!enabled || busy} onPress={backup}>{t('Sao lưu ngay')}</Button>
         {own ? <>
+          <Button secondary disabled={busy} onPress={() => { void work(async () => {
+            const { data } = readClinicSnapshot(await loadCloudBackup(clinic.id, owner, own.revision));
+            if (current.current) setMessage(t('Đã đọc bản sao: {0} hồ sơ, {1} lượt kiểm tra.', [data.patients.length, data.test_sessions.length]));
+          }); }}>{t('Kiểm tra bản sao')}</Button>
           <Button secondary disabled={busy} onPress={restore}>{t('Khôi phục')}</Button>
           <Button secondary disabled={busy} onPress={() => remove(own)}>{t('Xóa bản sao')}</Button>
         </> : null}
@@ -206,7 +210,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 12, backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.divider },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   heading: { color: colors.text, fontSize: 18, lineHeight: 26, fontWeight: '700', flexShrink: 1 },
-  body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
+  body: { color: colors.muted, fontSize: 16, lineHeight: 22 },
   item: { gap: 8, paddingTop: 12, borderTopWidth: 1, borderColor: colors.divider },
-  error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
+  error: { color: colors.danger, fontSize: 16, lineHeight: 22 },
 });

@@ -74,7 +74,7 @@ export default function PatientTrashScreen() {
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: colors.background }, header: { padding: 20, gap: 10 },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '700' }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 },
   list: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 }, card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 18, padding: 18, gap: 12 },
-  name: { color: colors.text, fontSize: 19, fontWeight: '700' }, footer: { gap: 12, paddingVertical: 10 }, error: { color: colors.danger, fontSize: 15, lineHeight: 23 }, success: { color: colors.success, fontSize: 15, lineHeight: 23 },
+  name: { color: colors.text, fontSize: 19, fontWeight: '700' }, footer: { gap: 12, paddingVertical: 10 }, error: { color: colors.danger, fontSize: 16, lineHeight: 23 }, success: { color: colors.success, fontSize: 16, lineHeight: 23 },
 });

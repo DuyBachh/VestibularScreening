@@ -28,6 +28,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.divider, overflow: 'hidden' },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   row: { minHeight: 72, paddingVertical: 15, paddingHorizontal: 17, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  text: { flex: 1, gap: 4 }, title: { color: colors.text, fontSize: 16, lineHeight: 23, fontWeight: '600' }, subtitle: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  text: { flex: 1, gap: 4 }, title: { color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '600' }, subtitle: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   arrow: { color: '#52667A', fontSize: 25, lineHeight: 30 }, danger: { color: colors.danger }, pressed: { backgroundColor: colors.tint }, inactive: { opacity: 0.6 },
 });

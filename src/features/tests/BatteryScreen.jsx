@@ -139,6 +139,6 @@ function BatteryContent() {
 }
 const styles = StyleSheet.create({
   cameraRow: { flexDirection: 'row', alignItems: 'center', gap: 12 }, copy: { flex: 1, gap: 4 }, heading: { gap: 5 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 }, number: { color: colors.primary, fontSize: 16, lineHeight: 24, fontWeight: '700', minWidth: 22 },
-  name: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }, badge: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '700' }, error: { color: colors.danger, fontSize: 13, lineHeight: 21 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 5 }, number: { color: colors.primary, fontSize: 17, lineHeight: 24, fontWeight: '700', minWidth: 22 },
+  name: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' }, badge: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '700' }, error: { color: colors.danger, fontSize: 15, lineHeight: 21 },
 });

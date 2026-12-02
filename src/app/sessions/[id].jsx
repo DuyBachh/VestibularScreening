@@ -79,4 +79,4 @@ export default function SessionDetail() {
     {error ? <><Text style={styles.error}>{error}</Text><Button secondary onPress={() => { void loadSession(); }}>{t("Tải lại phiên")}</Button></> : null}
   </Screen>;
 }
-const styles = StyleSheet.create({ body: { color: colors.muted, fontSize: 16, lineHeight: 25 }, error: { color: colors.danger, fontSize: 16, lineHeight: 25 } });
+const styles = StyleSheet.create({ body: { color: colors.muted, fontSize: 17, lineHeight: 25 }, error: { color: colors.danger, fontSize: 17, lineHeight: 25 } });

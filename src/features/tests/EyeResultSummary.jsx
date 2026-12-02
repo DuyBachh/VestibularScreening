@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   qualityValue: { fontSize: 23, lineHeight: 30, fontWeight: '700', color: colors.primary, fontVariant: ['tabular-nums'] },
   review: { gap: 4, paddingVertical: 2 },
   row: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 9, gap: 10, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between' },
-  label: { flexShrink: 1, color: colors.muted, fontSize: 14, lineHeight: 20 },
-  value: { color: colors.text, fontWeight: '600', fontSize: 15, lineHeight: 20, fontVariant: ['tabular-nums'] },
-  note: { color: colors.muted, fontSize: 13, lineHeight: 19 },
+  label: { flexShrink: 1, color: colors.muted, fontSize: 15, lineHeight: 21 },
+  value: { color: colors.text, fontWeight: '600', fontSize: 16, lineHeight: 22, fontVariant: ['tabular-nums'] },
+  note: { color: colors.muted, fontSize: 15, lineHeight: 21 },
 });

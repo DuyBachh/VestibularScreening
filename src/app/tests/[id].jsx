@@ -16,11 +16,11 @@ export default function TestDetailScreen() {
   const supported = test && isSupportedTest(test.id);
   const [showTiming, setShowTiming] = useState(false);
   const canMeasureTiming = Boolean(eyeTiming) && id === 'horizontal-saccades';
-  return <LearningScreen title={test?.name || t("Không tìm thấy bài kiểm tra")} subtitle={supported ? testPresentation(test.id).title : t("Quay lại danh sách để chọn bài có thể chạy.")}>
-    {test && isSupportedTest(test.id) ? <>
-      <Button secondary onPress={() => router.push({ pathname: '/guide', params: { setup: '1' } })}>{t('Chuẩn bị trước khi đo')}</Button>
+  return <LearningScreen title={test?.name || t("Không tìm thấy bài kiểm tra")} overview={supported ? t(test.description) : undefined} subtitle={supported ? testPresentation(test.id).title : t("Quay lại danh sách để chọn bài có thể chạy.")}>
+    {supported ? <>
       {canMeasureTiming ? <Button secondary onPress={() => setShowTiming(value => !value)}>{t(showTiming ? 'Trở lại bài kiểm tra' : 'Thử đồng bộ camera và chấm')}</Button> : null}
       {canMeasureTiming && showTiming ? <EyeTimingProbe /> : <StimulusPlayer key={test.id} id={test.id} />}
+      <Button secondary onPress={() => router.push({ pathname: '/guide', params: { setup: '1' } })}>{t('Chuẩn bị trước khi đo')}</Button>
     </> : <Text style={learningStyles.body}>{test ? t("Bài này đang được phát triển, chưa thể chạy.") : t("Không tìm thấy bài kiểm tra này.")}</Text>}
   </LearningScreen>;
 }

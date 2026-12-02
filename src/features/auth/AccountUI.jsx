@@ -60,10 +60,10 @@ export function ResendLink({ deadline, busy, onPress }) {
 export const accountStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#FAFCFD' }, content: { width: '100%', maxWidth: 488, alignSelf: 'center', flexGrow: 1, padding: 24, gap: 20 },
   heading: { gap: 8, paddingBottom: 6 }, brand: { color: colors.primary, fontSize: 12, fontWeight: '700', marginBottom: 10 },
-  step: { color: colors.primary, fontSize: 13, fontWeight: '600' }, title: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  step: { color: colors.primary, fontSize: 13, fontWeight: '600' }, title: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 },
   input: { borderWidth: 1.5, borderColor: '#CBD5DF', backgroundColor: colors.surface, borderRadius: 14 }, focused: { borderColor: colors.primary },
   group: { gap: 16 }, section: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  link: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center' }, linkText: { color: colors.primary, fontSize: 15, lineHeight: 23, fontWeight: '600', textAlign: 'center' },
-  divider: { height: 1, backgroundColor: colors.divider }, footer: { color: colors.muted, fontSize: 12, lineHeight: 19, textAlign: 'center', paddingTop: 12 },
+  link: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center' }, linkText: { color: colors.primary, fontSize: 16, lineHeight: 23, fontWeight: '600', textAlign: 'center' },
+  divider: { height: 1, backgroundColor: colors.divider }, footer: { color: colors.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', paddingTop: 12 },
   otp: { fontSize: 26, fontVariant: ['tabular-nums'], minHeight: 64 },
 });

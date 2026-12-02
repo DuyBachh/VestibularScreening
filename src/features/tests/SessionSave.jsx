@@ -40,6 +40,6 @@ export function SessionSave({ draft, ownerId, patientName, notes, onNotesChange,
   </View>;
 }
 const styles = StyleSheet.create({ panel: { padding: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, gap: 12 },
-  embedded: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' }, hint: { color: colors.muted, fontSize: 12, lineHeight: 20 },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 }, error: { color: colors.danger, fontSize: 15, lineHeight: 23 },
+  embedded: { padding: 0, borderWidth: 0, backgroundColor: 'transparent' }, hint: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 }, error: { color: colors.danger, fontSize: 16, lineHeight: 23 },
 });

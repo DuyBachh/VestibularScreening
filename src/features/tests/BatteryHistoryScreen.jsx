@@ -99,5 +99,5 @@ export function BatteryResultsScreen({ ownerId, id }) {
   </Screen>;
 }
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, borderRadius: 18, padding: 17, gap: 10 }, title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, fontWeight: '600', lineHeight: 22 }, note: { color: colors.text, fontSize: 15, lineHeight: 24 }, error: { color: colors.danger, fontSize: 14, lineHeight: 22 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, borderRadius: 18, padding: 17, gap: 10 }, title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, fontWeight: '600', lineHeight: 22 }, note: { color: colors.text, fontSize: 16, lineHeight: 24 }, error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
 });

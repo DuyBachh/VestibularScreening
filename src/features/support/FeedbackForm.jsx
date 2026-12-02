@@ -109,8 +109,8 @@ export function FeedbackForm() {
 const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 10 }, option: { flex: 1, minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5DF', backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', padding: 10 },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary }, optionText: { fontSize: 16, fontWeight: '600', color: colors.text }, selectedText: { color: '#FFFFFF' },
-  hint: { fontSize: 13, lineHeight: 21, color: colors.muted }, multiline: { minHeight: 110, lineHeight: 24 },
-  counter: { fontSize: 12, lineHeight: 19, color: colors.muted, marginTop: -10 }, error: { color: colors.danger, fontSize: 13, lineHeight: 21 },
-  info: { padding: 14, gap: 12, borderRadius: 14, backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'center' }, infoText: { flex: 1, gap: 5 }, label: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  preview: { fontSize: 15, lineHeight: 24, color: colors.text, backgroundColor: colors.surface, borderColor: '#CBD5DF', borderWidth: 1, borderRadius: 14, padding: 16 },
+  hint: { fontSize: 15, lineHeight: 21, color: colors.muted }, multiline: { minHeight: 110, lineHeight: 24 },
+  counter: { fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: -10 }, error: { color: colors.danger, fontSize: 15, lineHeight: 21 },
+  info: { padding: 14, gap: 12, borderRadius: 14, backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'center' }, infoText: { flex: 1, gap: 5 }, label: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  preview: { fontSize: 16, lineHeight: 24, color: colors.text, backgroundColor: colors.surface, borderColor: '#CBD5DF', borderWidth: 1, borderRadius: 14, padding: 16 },
 });

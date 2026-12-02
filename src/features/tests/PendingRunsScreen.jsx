@@ -145,5 +145,5 @@ function RecoveredEditor({ row, ownerId, onBack }) {
 }
 const styles = StyleSheet.create({
   panel: { padding: 17, borderRadius: 16, gap: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
-  title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 }, status: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '600' }, error: { color: colors.danger, fontSize: 14, lineHeight: 22 },
+  title: { color: colors.text, fontWeight: '700', fontSize: 18, lineHeight: 26 }, body: { color: colors.muted, fontSize: 15, lineHeight: 22 }, status: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '600' }, error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
 });

@@ -104,3 +104,23 @@ main:has(> #stimulus:not([hidden])) .quality { order: 4; }
   opacity: 0;
 }
 #npc-assist:has(#npc-stage:not([hidden])) > :is(#npc-intro, label) { display: none; }
+
+main { gap: 12px; padding: 16px; }
+header { padding-block: 4px; }
+header p, .feedback, .quality { font-size: 1rem; line-height: 1.5; }
+#capture-options, #angle-setup {
+  border: 1px solid #d5e0e4; border-radius: 12px; background: white; box-shadow: none;
+}
+#capture-options summary, #angle-setup summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 600; }
+#capture-options { padding-inline: 12px; }
+#angle-setup { padding-block: 0; }
+main[data-step="0"] > #capture-options, main[data-step="0"] > #angle-setup { order: 6; }
+main[data-step="0"] > .actions { order: 5; }
+main:is([data-step="1"],[data-step="2"]) > #capture-options { display: none; }
+main:has(> #stimulus:not([hidden])) .feedback { order: 1; }
+main:has(> #stimulus:not([hidden])) .quality[data-level=ready] { display: none; }
+main:has(> #stimulus:not([hidden])) .quality:not([data-level=ready]) { order: 1; }
+#npc-assist label { min-height: 48px; align-content: center; }
+#npc-status, #replay-status { line-height: 1.5; font-size: 1rem; }
+#npc-finish, #stop { background: white; color: #435969; border: 1px solid #829ab1; }
+#replay-seek { min-height: 44px; }

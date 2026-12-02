@@ -36,7 +36,7 @@ export function Field({ label, password = false, onActivity, inputRef, inputCont
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  label: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  label: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   row: { flexDirection: 'row', borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center' },
   input: { flex: 1, minWidth: 0, minHeight: 54, paddingHorizontal: 15, paddingVertical: 12, fontSize: 17, color: colors.text },
   toggle: { minWidth: 60, minHeight: 54, justifyContent: 'center', alignItems: 'center' },

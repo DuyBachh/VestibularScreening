@@ -90,8 +90,8 @@ export default function NpcScreen() {
     }
   }
 
-  return <LearningScreen title="Near Point of Convergence" subtitle={t('Đo hội tụ gần · Ghi khoảng cách khi thấy hai hình và khi thấy lại một hình')}>
-    <View style={{ gap: 8 }}>
+  return <LearningScreen title="Near Point of Convergence" subtitle={t('Đo hội tụ gần')} overview={t('Đưa mục tiêu lại gần rồi ra xa để ghi hai khoảng cách.')}>
+    <View style={learningStyles.card}>
       <Text accessibilityRole="header" style={learningStyles.section}>{t('Đo bằng camera trước')}</Text>
       <Text style={learningStyles.body}>{t('Mở camera, bật Ước tính cm bằng camera và dùng thước đặt màn hình cách sống mũi 30 cm. Nhìn chấm, giữ máy yên rồi bấm Chốt mốc 30 cm.')}</Text>
       <Text style={learningStyles.body}>{t('Di chuyển điện thoại chậm về phía mũi, giữ chấm ở giữa hai mắt. Sau khi ghi mất hội tụ, từ từ đưa máy ra xa để ghi hồi phục. Dừng nếu khó chịu.')}</Text>
@@ -101,7 +101,7 @@ export default function NpcScreen() {
       </Button>
       <Button secondary disabled={saving} onPress={() => setManual(!manual)}>{t('Đo bằng thước')}</Button>
     </View>
-    {manual ? <>
+    {manual ? <View style={learningStyles.card}>
       <Text accessibilityRole="header" style={learningStyles.section}>{t('Cách ghi hai điểm')}</Text>
       <Text style={learningStyles.body}>{t('Dùng một mục tiêu nhỏ và thước. Đo cả hai khoảng cách từ cùng một mốc ở sống mũi đến mục tiêu.')}</Text>
       <Text style={learningStyles.body}>{t('Đưa mục tiêu từ từ lại gần. Ghi điểm mất hội tụ khi người được đo báo nhìn thành hai hình.')}</Text>
@@ -109,9 +109,9 @@ export default function NpcScreen() {
 
     <Field label={t('Điểm mất hội tụ (cm)')} value={near} onChangeText={value => { setNear(value); setError(''); setResult(null); }} keyboardType="decimal-pad" maxLength={8} editable={!saving} />
     <Field label={t('Điểm hồi phục (cm)')} value={recovery} onChangeText={value => { setRecovery(value); setError(''); setResult(null); }} keyboardType="decimal-pad" maxLength={8} editable={!saving} />
-    <Button disabled={saving} onPress={summarize}>{t('Xem số đo NPC')}</Button></> : null}
+    <Button disabled={saving} onPress={summarize}>{t('Xem số đo NPC')}</Button></View> : null}
     <Notice error>{error}</Notice>
-    {result ? <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+    {result ? <View accessibilityLiveRegion="polite" style={learningStyles.card}>
       <Text accessibilityRole="header" style={learningStyles.section}>{t(result.source === 'camera' ? 'Khoảng cách ước tính bằng camera' : 'Kết quả ghi bằng thước')}</Text>
       <Text style={learningStyles.body}>{t('Mất hội tụ: {0} cm', [formatNpcDistance(result.near, language)])}</Text>
       <Text style={learningStyles.body}>{t('Hồi phục: {0} cm', [formatNpcDistance(result.recovery, language)])}</Text>

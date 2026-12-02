@@ -26,5 +26,5 @@ export const styles = StyleSheet.create({
   brand: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   title: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' },
   body: { color: colors.muted, fontSize: 17, lineHeight: 26 },
-  footer: { color: colors.muted, fontSize: 14, lineHeight: 22, marginTop: 12 },
+  footer: { color: colors.muted, fontSize: 15, lineHeight: 22, marginTop: 12 },
 });

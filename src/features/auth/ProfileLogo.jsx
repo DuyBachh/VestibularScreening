@@ -98,7 +98,7 @@ export function ProfileLogo({ ownerId, disabled = false }) {
 }
 const styles = StyleSheet.create({
   panel: { padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, gap: 12, backgroundColor: colors.surface },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700' }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 },
+  title: { color: colors.text, fontSize: 18, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   preview: { height: 112, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   image: { width: '90%', height: 88 },
 });

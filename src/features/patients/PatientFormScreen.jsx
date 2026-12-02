@@ -192,13 +192,13 @@ export default function PatientFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  loading: { color: colors.muted, fontSize: 16, lineHeight: 24 },
+  loading: { color: colors.muted, fontSize: 17, lineHeight: 24 },
   genderGroup: { gap: 8 },
-  label: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  label: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   genderOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genderOption: { minHeight: 46, minWidth: 76, paddingHorizontal: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   genderSelected: { borderColor: colors.primary, backgroundColor: colors.tint },
-  genderText: { color: colors.muted, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  genderText: { color: colors.muted, fontSize: 16, lineHeight: 22, fontWeight: '600' },
   genderTextSelected: { color: colors.primary },
   dateGroup: { gap: 8 },
   dateButton: { minHeight: 54, paddingHorizontal: 15, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -206,9 +206,9 @@ const styles = StyleSheet.create({
   datePlaceholder: { color: colors.placeholder },
   calendarIcon: { color: colors.primary, fontSize: 22, lineHeight: 28 },
   clearDate: { alignSelf: 'flex-start', paddingVertical: 5, paddingHorizontal: 2 },
-  clearDateText: { color: colors.primary, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  clearDateText: { color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   pickerPanel: { padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface },
-  pickerTitle: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
+  pickerTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
   pickerActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   pickerAction: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   cancelText: { color: colors.muted, fontSize: 15, fontWeight: '600' },
@@ -216,5 +216,5 @@ const styles = StyleSheet.create({
   useDateText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   deleteConfirmation: { gap: 12 },
   notesInput: { minHeight: 120 },
-  helper: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  helper: { color: colors.muted, fontSize: 15, lineHeight: 21 },
 });

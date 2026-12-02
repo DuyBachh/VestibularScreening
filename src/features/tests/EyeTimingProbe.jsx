@@ -182,8 +182,8 @@ export function EyeTimingProbe() {
 const styles = StyleSheet.create({
   card: { gap: 12, padding: 16, backgroundColor: colors.surface, borderRadius: 16 },
   title: { color: colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  error: { color: colors.danger, fontSize: 15, lineHeight: 22 },
+  body: { color: colors.muted, fontSize: 16, lineHeight: 22 },
+  error: { color: colors.danger, fontSize: 16, lineHeight: 22 },
   stage: { backgroundColor: colors.tint, borderRadius: 12, height: 96, justifyContent: 'center' },
   dot: { position: 'absolute', width: 16, height: 16, marginLeft: -8, borderRadius: 8, backgroundColor: colors.primary },
   ruler: { position: 'absolute', width: 2, height: 20, marginLeft: -1, backgroundColor: colors.muted },

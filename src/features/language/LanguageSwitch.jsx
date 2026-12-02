@@ -33,8 +33,8 @@ export function LanguageSwitch({ showLabel = true }) {
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 9, alignSelf: 'flex-end' },
-  caption: { color: colors.muted, fontSize: 12, lineHeight: 19 },
+  caption: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   control: { flexDirection: 'row', gap: 2, padding: 3, borderWidth: 1, borderColor: '#D7E2E9', borderRadius: 15, backgroundColor: '#FFFFFF' },
   option: { minWidth: 44, minHeight: 44, paddingVertical: 8, paddingHorizontal: 11, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  selected: { backgroundColor: colors.primary }, text: { color: '#52667A', fontSize: 13, lineHeight: 20, fontWeight: '700' }, selectedText: { color: '#FFFFFF' }, dim: { opacity: 0.65 },
+  selected: { backgroundColor: colors.primary }, text: { color: '#52667A', fontSize: 15, lineHeight: 21, fontWeight: '700' }, selectedText: { color: '#FFFFFF' }, dim: { opacity: 0.65 },
 });

@@ -50,5 +50,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background }, header: { padding: 18, gap: 12 },
   title: { fontSize: 25, fontWeight: '700', color: colors.text }, list: { paddingHorizontal: 18, gap: 10, paddingBottom: 18 },
   item: { padding: 16, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 5 },
-  name: { fontSize: 18, fontWeight: '700', color: colors.text }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
+  name: { fontSize: 18, fontWeight: '700', color: colors.text }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 },
 });

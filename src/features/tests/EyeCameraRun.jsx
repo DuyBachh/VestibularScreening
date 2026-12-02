@@ -284,7 +284,6 @@ export function EyeCameraRun({ test, patientId, battery }) {
       <Button disabled={busy} onPress={retryMeasurement}>{t('Đo lại bài này')}</Button>
     </View> : null}
     <EyeResultSummary result={result} test={test} hasRetakeBanner={!!retakeReason && canRetake} />
-    <EyeResultPlot trace={result.trace} durationMs={resultDuration} />
     {videoReview && owner && unsaved ? <>
       <Text style={styles.text}>{patientName || t('Không gắn hồ sơ')}</Text>
       <Button secondary disabled={busy} onPress={() => setPickingPatient(true)}>{t('Chọn bệnh nhân')}</Button>
@@ -315,6 +314,7 @@ export function EyeCameraRun({ test, patientId, battery }) {
       {!battery.last ? <Button secondary disabled={busy} onPress={() => { void finishBattery(true); }}>{unsaved ? t('Lưu và kết thúc chuỗi') : t('Kết thúc chuỗi')}</Button> : null}
     </> : null}
     {canRetake && !retakeReason ? <Button secondary disabled={busy} onPress={retryMeasurement}>{t(videoReview ? 'Phân tích video khác' : 'Đo lại bài này')}</Button> : null}
+    <EyeResultPlot trace={result.trace} durationMs={resultDuration} />
   </Screen>;
   const offlineControls = Platform.OS === 'ios' ? <>
     {offlineMessage ? <Text accessibilityRole="alert" style={styles.text}>{offlineMessage}</Text> : null}
@@ -336,7 +336,7 @@ export function EyeCameraRun({ test, patientId, battery }) {
   </View>;
 
   return focused ? <View style={styles.web}>
-    {!npcAssist && !videoReview ? <Text style={styles.duration}>{t("{0} giây thực hiện", [testDurationMs(test) / 1000])}</Text> : null}
+    {!motionOn && !npcAssist && !videoReview ? <Text style={styles.duration}>{t("{0} giây thực hiện", [testDurationMs(test) / 1000])}</Text> : null}
     <CameraWebView key={uri} ref={view} source={{ uri }} style={styles.web}
     originWhitelist={['*']}
     renderError={() => <></>}
@@ -356,7 +356,7 @@ export function EyeCameraRun({ test, patientId, battery }) {
     }}
     allowingReadAccessToURL={local ? offlineFile?.uri : undefined}
     allowsInlineMediaPlayback mediaCapturePermissionGrantType="prompt" />
-    {battery || offlineControls ? <View style={styles.footer}>
+    {!motionOn && (battery || offlineControls) ? <View style={styles.footer}>
       {offlineControls}
       {battery ? <Button secondary onPress={() => { cancelActiveRun(); battery.onExit(); }}>{t('Về thiết lập bài')}</Button> : null}
     </View> : null}
@@ -367,10 +367,10 @@ const styles = StyleSheet.create({
   duration: { color: colors.text, backgroundColor: colors.surface, fontWeight: '600', textAlign: 'center', paddingVertical: 6 },
   web: { flex: 1, backgroundColor: colors.background },
   message: { flex: 1, justifyContent: 'center', padding: 20, gap: 16, backgroundColor: colors.background },
-  text: { color: colors.text, fontSize: 16, lineHeight: 24 },
+  text: { color: colors.text, fontSize: 17, lineHeight: 24 },
   footer: { padding: 10, backgroundColor: colors.surface, borderTopColor: colors.divider, borderTopWidth: 1 },
   notes: { minHeight: 84 },
   retake: { padding: 16, gap: 10, borderRadius: 18, borderWidth: 1, borderColor: '#EBD7A0', backgroundColor: '#FFF7E3' },
   retakeTitle: { color: '#563806', fontWeight: '700', fontSize: 18, lineHeight: 24 },
-  retakeText: { color: '#563806', fontSize: 15, lineHeight: 22 },
+  retakeText: { color: '#563806', fontSize: 16, lineHeight: 22 },
 });

@@ -28,8 +28,8 @@ function PatientRowContent({ patient }) {
       <View style={styles.rowTop}>
         <View style={styles.avatar}><Text style={styles.avatarText}>{patient.name.trim().slice(0, 1).toLocaleUpperCase('vi')}</Text></View>
         <View style={styles.nameGroup}>
-          <Text numberOfLines={1} style={styles.patientName}>{patient.name}</Text>
-          <Text numberOfLines={1} style={styles.patientCode}>{t("Mã hồ sơ · ")}{patient.code}</Text>
+          <Text style={styles.patientName}>{patient.name}</Text>
+          <Text style={styles.patientCode}>{t("Mã hồ sơ · ")}{patient.code}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </View>
@@ -166,24 +166,24 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   page: { flex: 1 },
   fixedHeader: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 14, gap: 14, backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border },
-  brand: { color: colors.primary, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  brand: { color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headingGroup: { flex: 1, gap: 3 },
   title: { color: colors.text, fontSize: 26, lineHeight: 33, fontWeight: '700' },
-  subtitle: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  subtitle: { color: colors.muted, fontSize: 16, lineHeight: 22 },
   addButton: { minHeight: 48, minWidth: 94, paddingHorizontal: 13, borderRadius: 12, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
-  addButtonText: { color: '#FFFFFF', fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  addButtonText: { color: '#FFFFFF', fontSize: 17, lineHeight: 23, fontWeight: '700' },
   plus: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
-  privacyHint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  privacyHint: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   searchGroup: { gap: 6 },
-  searchLabel: { color: colors.text, fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  searchLabel: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '700' },
   searchField: { minHeight: 54, flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderColor: colors.border, borderRadius: 14, backgroundColor: colors.surface },
   searchInput: { flex: 1, minWidth: 0, minHeight: 52, paddingHorizontal: 15, paddingVertical: 11, color: colors.text, fontSize: 16 },
   clearSearch: { width: 46, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
   clearSearchText: { color: colors.muted, fontSize: 28, lineHeight: 32 },
   listHeading: { minHeight: 48, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  listTitle: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '700' },
-  resultLimit: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  listTitle: { color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
+  resultLimit: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   list: { flex: 1 },
   listContent: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 2, paddingBottom: 22 },
   separator: { height: 11 },
@@ -193,18 +193,18 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.primary, fontSize: 20, lineHeight: 26, fontWeight: '700' },
   nameGroup: { flex: 1, minWidth: 0, gap: 2 },
   patientName: { color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '700' },
-  patientCode: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  patientCode: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   chevron: { color: colors.primary, fontSize: 26, lineHeight: 30, fontWeight: '600' },
   rowDetails: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  patientMeta: { flex: 1, color: colors.muted, fontSize: 14, lineHeight: 19 },
+  patientMeta: { flex: 1, color: colors.muted, fontSize: 15, lineHeight: 21 },
   genderBadge: { minWidth: 48, paddingHorizontal: 10, paddingVertical: 4, alignItems: 'center', backgroundColor: colors.tint, borderRadius: 20 },
-  genderBadgeText: { color: colors.primary, fontSize: 12, lineHeight: 17, fontWeight: '700' },
-  patientNotes: { color: colors.muted, fontSize: 13, lineHeight: 18 },
+  genderBadgeText: { color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  patientNotes: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   emptyState: { flexGrow: 1, minHeight: 190, justifyContent: 'center', alignItems: 'center', gap: 9, padding: 24 },
   emptyIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   emptyIconText: { color: colors.primary, fontSize: 28, lineHeight: 34, fontWeight: '500' },
   emptyTitle: { color: colors.text, fontSize: 18, lineHeight: 25, fontWeight: '700', textAlign: 'center' },
-  emptyDescription: { color: colors.muted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  emptyDescription: { color: colors.muted, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   loginButton: { minHeight: 54, padding: 15, borderRadius: 12, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center' },
   loginButtonText: { color: '#FFFFFF', fontSize: 17, lineHeight: 25, fontWeight: '700' },
 });

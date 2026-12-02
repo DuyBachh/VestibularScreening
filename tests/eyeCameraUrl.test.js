@@ -5,9 +5,9 @@ import { eyeCameraUrl, isEyeCameraPage } from '../src/features/tests/eyeCameraUr
 test('Pages opens the HTML file directly and accepts only the same request parameters', () => {
   const base = 'https://example.github.io/Project/';
   const uri = eyeCameraUrl(base, 'vi', 'smooth-pursuit', 1);
-  assert.equal(uri, `${base}index.html?v=23&lang=vi&test=smooth-pursuit&retry=1`);
-  assert(isEyeCameraPage(`${base}index.html?retry=1&test=smooth-pursuit&lang=vi&v=23`, uri));
-  assert.equal(eyeCameraUrl(base, 'vi', 'npc-assist', 0), `${base}index.html?v=23&lang=vi&test=npc-assist`);
+  assert.equal(uri, `${base}index.html?v=24&lang=vi&test=smooth-pursuit&retry=1`);
+  assert(isEyeCameraPage(`${base}index.html?retry=1&test=smooth-pursuit&lang=vi&v=24`, uri));
+  assert.equal(eyeCameraUrl(base, 'vi', 'npc-assist', 0), `${base}index.html?v=24&lang=vi&test=npc-assist`);
   assert(!isEyeCameraPage(`${uri}&next=elsewhere`, uri));
   assert(!isEyeCameraPage(uri.replace('smooth-pursuit', 'okn'), uri));
   assert(!isEyeCameraPage(uri.replace('example.github.io', 'other.github.io'), uri));

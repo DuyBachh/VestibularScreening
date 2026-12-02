@@ -42,6 +42,6 @@ const styles = StyleSheet.create({
   check: { padding: 16, gap: 6, backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.divider },
   welcome: { padding: 18, gap: 12, backgroundColor: colors.tint, borderRadius: 18 }, welcomeTitle: { color: colors.primary, fontSize: 18, lineHeight: 26, fontWeight: '700' },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, category: { flexBasis: '45%', flexGrow: 1, padding: 12, minHeight: 50, borderRadius: 12, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' },
-  selected: { borderColor: colors.primary, backgroundColor: colors.primary }, categoryText: { color: colors.text, fontSize: 14, lineHeight: 21, fontWeight: '600', textAlign: 'center' }, selectedText: { color: '#FFFFFF' },
+  selected: { borderColor: colors.primary, backgroundColor: colors.primary }, categoryText: { color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600', textAlign: 'center' }, selectedText: { color: '#FFFFFF' },
   heading: { gap: 5 }, topics: { gap: 10 },
 });

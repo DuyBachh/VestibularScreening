@@ -335,7 +335,7 @@ export function StimulusPlayer({ id, demo = false, demoPatientName = '', onDemoA
       <Text style={styles.cameraHint}>{t("Giữ điện thoại ổn định và đầu cố định. Có thể tạm dừng bất kỳ lúc nào; dừng nếu thấy khó chịu.")}</Text>
       {cameraError ? <Text accessibilityRole="alert" style={styles.error}>{cameraError}</Text> : null}
       <Button loading={starting} disabled={cameraBusy} onPress={() => { void start(); }}>{t("Bắt đầu bài kiểm tra")}</Button>
-      <Text style={styles.setupFootnote}>{t("Mô phỏng học tập · Chưa đo chỉ số mắt.")}</Text>
+      {!withCamera ? <Text style={styles.setupFootnote}>{t("Mô phỏng học tập · Chưa đo chỉ số mắt.")}</Text> : null}
     </View>}
     {draftActionError ? <Text accessibilityRole="alert" style={styles.error}>{draftActionError}</Text> : null}
     {pickerOpen && ownerId ? <PatientPicker key={ownerId} ownerId={ownerId} onClose={() => setPickerOpen(false)} onSelect={(patient) => { setSelection({ ownerId, patient }); setPickerOpen(false); }} /> : null}
@@ -389,16 +389,16 @@ export function StimulusPlayer({ id, demo = false, demoPatientName = '', onDemoA
 
 const styles = StyleSheet.create({
   container: { gap: 14 },
-  intro: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  setup: { gap: 18 }, facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, factPill: { paddingVertical: 8, paddingHorizontal: 11, borderRadius: 9, backgroundColor: colors.tint, color: colors.muted, fontSize: 13, lineHeight: 21 },
-  fieldGroup: { gap: 9 }, fieldLabel: { color: colors.text, fontSize: 15, lineHeight: 23, fontWeight: '600' }, pickerRow: { borderRadius: 14, borderWidth: 1, borderColor: colors.divider, overflow: 'hidden' },
-  cameraBox: { padding: 16, gap: 12, borderRadius: 17, borderWidth: 1, borderColor: colors.divider, backgroundColor: '#FFFFFF' }, cameraText: { flex: 1, gap: 3 }, cameraHint: { color: colors.muted, fontSize: 13, lineHeight: 21 }, cameraLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 }, cameraLinkText: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '600' }, setupFootnote: { color: colors.muted, fontSize: 12, lineHeight: 19, textAlign: 'center', marginTop: -7 },
-  previewLink: { minHeight: 132, padding: 16, gap: 7, backgroundColor: '#E7EDF2', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, previewTitle: { color: colors.primary, fontSize: 14, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
+  intro: { color: colors.muted, fontSize: 16, lineHeight: 23 },
+  setup: { gap: 18 }, facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, factPill: { paddingVertical: 8, paddingHorizontal: 11, borderRadius: 9, backgroundColor: colors.tint, color: colors.muted, fontSize: 15, lineHeight: 21 },
+  fieldGroup: { gap: 9 }, fieldLabel: { color: colors.text, fontSize: 16, lineHeight: 23, fontWeight: '600' }, pickerRow: { borderRadius: 14, borderWidth: 1, borderColor: colors.divider, overflow: 'hidden' },
+  cameraBox: { padding: 16, gap: 12, borderRadius: 17, borderWidth: 1, borderColor: colors.divider, backgroundColor: '#FFFFFF' }, cameraText: { flex: 1, gap: 3 }, cameraHint: { color: colors.muted, fontSize: 15, lineHeight: 21 }, cameraLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 }, cameraLinkText: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '600' }, setupFootnote: { color: colors.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: -7 },
+  previewLink: { minHeight: 132, padding: 16, gap: 7, backgroundColor: '#E7EDF2', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, previewTitle: { color: colors.primary, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
   cameraOption: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  error: { color: colors.danger, fontSize: 15, lineHeight: 23 },
+  error: { color: colors.danger, fontSize: 16, lineHeight: 23 },
   summary: { padding: 20, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 16 },
   summaryTitle: { color: colors.text, fontSize: 23, fontWeight: '700' },
-  badge: { color: colors.primary, fontSize: 12, lineHeight: 19, fontWeight: '700' },
-  hint: { color: colors.muted, fontSize: 15, lineHeight: 23, textAlign: 'center' },
-  body: { color: colors.muted, fontSize: 16, lineHeight: 25 },
+  badge: { color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '700' },
+  hint: { color: colors.muted, fontSize: 16, lineHeight: 23, textAlign: 'center' },
+  body: { color: colors.muted, fontSize: 17, lineHeight: 25 },
 });

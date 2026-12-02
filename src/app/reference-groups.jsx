@@ -36,7 +36,7 @@ export default function ReferenceGroupsScreen() {
         <Button secondary disabled={busy} onPress={() => { void save(''); }}>{t('Tắt đối chiếu tham chiếu')}</Button>
       </> : null}
       <Notice error>{error}</Notice>
-    </> : <Text style={learningStyles.body}>{t('Chưa có bộ dữ liệu tham chiếu được cấu hình.')}</Text>}
+    </> : <Text style={learningStyles.body}>{t('Chưa có nhóm chuẩn. Bạn có thể thử A/B bên dưới. Để đối chiếu kết quả thật, người quản lý cần cấu hình khoảng đo, đơn vị và nguồn chuẩn đã được duyệt.')}</Text>}
     <Text accessibilityRole="header" style={learningStyles.section}>{t('Thử đối chiếu bằng dữ liệu mẫu')}</Text>
     <Text style={learningStyles.body}>{t('Mẫu mô phỏng để kiểm tra giao diện. Chỉ hiển thị ở màn này và không lưu vào hồ sơ hoặc PDF.')}</Text>
     <Button secondary={demoRange !== 0} onPress={() => setDemoRange(0)}>{t('Khoảng mẫu A')}</Button>

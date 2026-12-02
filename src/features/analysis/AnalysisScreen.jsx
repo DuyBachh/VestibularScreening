@@ -93,9 +93,9 @@ export function AnalysisScreen() {
 }
 const styles = StyleSheet.create({
   card: { borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider, padding: 17, gap: 14 }, heading: { color: colors.text, fontSize: 19, lineHeight: 27, fontWeight: '700' },
-  body: { fontSize: 14, lineHeight: 22, color: colors.muted }, tag: { color: colors.primary, fontWeight: '700', fontSize: 12, lineHeight: 20 }, modes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  body: { fontSize: 15, lineHeight: 22, color: colors.muted }, tag: { color: colors.primary, fontWeight: '700', fontSize: 15, lineHeight: 21 }, modes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   mode: { flexGrow: 1, borderWidth: 1, borderColor: colors.primary, borderRadius: 12, padding: 13, minHeight: 48 }, selected: { backgroundColor: colors.primary }, modeText: { color: colors.primary, textAlign: 'center', fontWeight: '600', fontSize: 15 }, selectedText: { color: '#FFFFFF' },
   error: { color: colors.danger, lineHeight: 23, fontSize: 15 },
-  metric: { gap: 5, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }, metricLabel: { color: colors.muted, fontSize: 14, lineHeight: 22 }, metricValue: { color: colors.text, fontWeight: '700', fontSize: 25, lineHeight: 33, fontVariant: ['tabular-nums'] },
+  metric: { gap: 5, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }, metricLabel: { color: colors.muted, fontSize: 15, lineHeight: 22 }, metricValue: { color: colors.text, fontWeight: '700', fontSize: 25, lineHeight: 33, fontVariant: ['tabular-nums'] },
   event: { paddingVertical: 10, gap: 3, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
 });

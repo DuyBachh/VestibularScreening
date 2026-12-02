@@ -37,6 +37,6 @@ export function RunCamera({ active, confirmed, visible, onReady, onProgress, onB
 }
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderWidth: 1, borderColor: colors.divider, borderRadius: 14, backgroundColor: '#FFFFFF' }, hidden: { display: 'none' },
-  preview: { width: 44, height: 56, borderRadius: 9, overflow: 'hidden', backgroundColor: colors.text }, copy: { flex: 1, gap: 2 }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 }, title: { flex: 1, color: colors.primary, fontSize: 13, lineHeight: 20, fontWeight: '600' }, recordDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#B42332' },
-  text: { color: colors.muted, fontSize: 13, lineHeight: 19 }, error: { color: colors.danger },
+  preview: { width: 44, height: 56, borderRadius: 9, overflow: 'hidden', backgroundColor: colors.text }, copy: { flex: 1, gap: 2 }, titleRow: { flexDirection: 'row', alignItems: 'center', gap: 5 }, title: { flex: 1, color: colors.primary, fontSize: 15, lineHeight: 21, fontWeight: '600' }, recordDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#B42332' },
+  text: { color: colors.muted, fontSize: 15, lineHeight: 21 }, error: { color: colors.danger },
 });

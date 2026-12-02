@@ -62,5 +62,5 @@ export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', 
   </View>;
 }
 const styles = StyleSheet.create({ panel: { padding: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 }, error: { color: colors.danger, fontSize: 15, lineHeight: 23 },
+  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 }, error: { color: colors.danger, fontSize: 16, lineHeight: 23 },
 });

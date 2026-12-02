@@ -24,7 +24,9 @@ export default function ProfileScreen() {
   const specialtyInput = useRef(null);
   /** @type {import('react').RefObject<import('react').ComponentRef<typeof import('react-native').TextInput> | null>} */
   const workplaceInput = useRef(null);
-  const initials = (name.trim() || user?.email || 'VS').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase('vi');
+  const [editing, setEditing] = useState(false);
+  const savedName = String(user?.user_metadata.full_name || '');
+  const initials = (savedName.trim() || user?.email || 'VS').split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase('vi');
   function save() {
     if (form.busy) return;
     if (!name.trim()) { form.setError(t("Vui lòng nhập họ tên.")); return; }
@@ -32,6 +34,7 @@ export default function ProfileScreen() {
     void form.run(async () => {
       const { error } = await requireSupabase().auth.updateUser({ data: { full_name: name.trim(), specialty: specialty.trim(), workplace: workplace.trim() } });
       if (error) throw error;
+      setEditing(false);
       form.setMessage(t("Đã cập nhật thông tin tài khoản."));
     });
   }
@@ -46,9 +49,13 @@ export default function ProfileScreen() {
   return <AccountScreen title={t("Thông tin tài khoản")} subtitle={t("Quản lý thông tin cá nhân và cơ sở làm việc của bạn.")}>
     <View style={styles.identity}>
       <View style={styles.avatar}><Text style={styles.initials}>{initials}</Text></View>
-      <View style={styles.identityText}><Text style={styles.email} selectable>{user?.email || ''}</Text><Text style={styles.verified}>{t("✓ Email đã xác nhận")}</Text></View>
+      <View style={styles.identityText}>
+        <Text accessibilityRole="header" style={styles.displayName}>{savedName || t('Tài khoản của bạn')}</Text>
+        <Text style={styles.email} selectable>{user?.email}</Text>
+        {user?.email_confirmed_at ? <Text style={styles.verified}>{t("✓ Email đã xác nhận")}</Text> : null}
+      </View>
     </View>
-    {user ? <ProfileLogo key={user.id} ownerId={user.id} disabled={form.busy} /> : null}
+    {editing ? <>
     <View style={accountStyles.group}>
       <Text style={accountStyles.section}>{t("Thông tin cá nhân")}</Text>
       <AccountField label={t("Họ và tên")} value={name} onChangeText={(value) => { setName(value); form.setError(''); form.setMessage(''); }} onActivity={auth.recordActivity} autoCapitalize="words" maxLength={100} placeholder={t("Nhập họ và tên")} editable={!form.busy} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => specialtyInput.current?.focus()} />
@@ -60,14 +67,32 @@ export default function ProfileScreen() {
       <AccountField label={t("Chuyên khoa")} inputRef={specialtyInput} value={specialty} onChangeText={(value) => { setSpecialty(value); form.setMessage(''); }} onActivity={auth.recordActivity} autoCapitalize="sentences" maxLength={120} placeholder={t("Ví dụ: Tai mũi họng")} editable={!form.busy} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => workplaceInput.current?.focus()} />
       <AccountField label={t("Cơ sở làm việc")} inputRef={workplaceInput} value={workplace} onChangeText={(value) => { setWorkplace(value); form.setMessage(''); }} onActivity={auth.recordActivity} autoCapitalize="words" maxLength={160} placeholder={t("Tên cơ sở làm việc")} editable={!form.busy} returnKeyType="done" onSubmitEditing={save} />
     </View>
-    <Notice error>{form.error}</Notice><Notice>{form.message}</Notice>
+    <Notice error>{form.error}</Notice>
     <Button onPress={save} loading={form.busy}>{t("Lưu thay đổi")}</Button>
+    <AccountLink disabled={form.busy} onPress={() => { Keyboard.dismiss(); setEditing(false); form.setError(''); }}>{t('Hủy')}</AccountLink>
+    </> : <>
+      <View style={styles.details}>
+        <Text accessibilityRole="header" style={accountStyles.section}>{t('Thông tin chuyên môn')}</Text>
+        <View style={styles.detail}><Text style={accountStyles.body}>{t('Chuyên khoa')}</Text><Text style={styles.value}>{user?.user_metadata.specialty || t('Chưa bổ sung')}</Text></View>
+        <View style={styles.detail}><Text style={accountStyles.body}>{t('Cơ sở làm việc')}</Text><Text style={styles.value}>{user?.user_metadata.workplace || t('Chưa bổ sung')}</Text></View>
+      </View>
+      <Notice>{form.message}</Notice>
+      <Button onPress={() => {
+        setName(savedName); setSpecialty(String(user?.user_metadata.specialty || ''));
+        setWorkplace(String(user?.user_metadata.workplace || ''));
+        form.setMessage(''); setEditing(true);
+      }}>{t('Chỉnh sửa thông tin')}</Button>
+    </>}
+    {user && !editing ? <ProfileLogo key={user.id} ownerId={user.id} disabled={form.busy} /> : null}
     <View style={accountStyles.divider} />
     <AccountLink danger onPress={confirmSignOut} disabled={form.busy}>{t("Đăng xuất tài khoản")}</AccountLink>
   </AccountScreen>;
 }
 const styles = StyleSheet.create({
+  details: { padding: 16, gap: 14, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.divider },
+  detail: { gap: 3 }, value: { color: colors.text, fontSize: 17, lineHeight: 24 },
+  displayName: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '700' },
   identity: { padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' }, initials: { color: colors.primary, fontSize: 20, fontWeight: '700' },
-  identityText: { flex: 1, gap: 5 }, email: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '600' }, verified: { color: colors.success, fontSize: 13, lineHeight: 21 },
+  identityText: { flex: 1, gap: 5 }, email: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '600' }, verified: { color: colors.success, fontSize: 15, lineHeight: 21 },
 });
