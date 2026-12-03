@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLanguage } from '../language/LanguageProvider';
+import { memo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../constants/theme';
 import { t } from '../language/language.js';
@@ -6,7 +7,8 @@ import { traceSegments, traceChartDomain } from './eyeTrace.js';
 import { traceNumber } from './analysisPresentation.js';
 
 /** @param {{samples: import('./eyeTrace.js').TraceSample[]}} props */
-export function TraceChart({ samples }) {
+function TraceChartView({ samples }) {
+  useLanguage();
   const [width, setWidth] = useState(0);
   const domain = traceChartDomain(samples);
   const height = 180;
@@ -32,8 +34,10 @@ export function TraceChart({ samples }) {
     <Text style={styles.body}>{t('Biểu đồ rút gọn điểm để hiển thị; tính toán dùng toàn bộ mẫu hợp lệ. Khoảng trống không được nối. Đây là vị trí nhập vào, không phải kết quả camera của ứng dụng.')}</Text>
   </View>;
 }
+export const TraceChart = memo(TraceChartView);
+
 const styles = StyleSheet.create({
   group: { gap: 8 }, heading: { fontSize: 18, lineHeight: 26, color: colors.text, fontWeight: '700' }, body: { fontSize: 13, lineHeight: 20, color: colors.muted },
-  chart: { height: 180, position: 'relative', overflow: 'hidden', backgroundColor: '#F4F8FB', borderWidth: 1, borderColor: '#CBD5E1' }, grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#DCE4EB' },
+  chart: { height: 180, position: 'relative', overflow: 'hidden', backgroundColor: '#F4F8FB', borderWidth: 1, borderColor: '#CBD5E1' }, grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.divider },
   line: { position: 'absolute', height: 2 }, axis: { fontSize: 12, color: colors.muted }, legend: { flexDirection: 'row', justifyContent: 'space-between' },
 });

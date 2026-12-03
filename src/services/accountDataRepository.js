@@ -29,6 +29,7 @@ export function createAccountDataRepository(getDatabase) {
       guard();
       const db = await getDatabase();
       guard();
+      const hasCache = await db.getFirstAsync("SELECT name FROM sqlite_master WHERE name='clinic_directory_cache'", []);
       await db.withExclusiveTransactionAsync(async (tx) => {
         guard();
         // Exclusive transactions use a new connection without inherited foreign_keys.
@@ -43,10 +44,13 @@ export function createAccountDataRepository(getDatabase) {
         guard();
         await tx.runAsync('DELETE FROM patients WHERE owner_id = ?', [owner]);
         guard();
+        if (hasCache) await tx.runAsync('DELETE FROM clinic_directory_cache WHERE owner_id = ?', [owner]);
         await tx.runAsync('DELETE FROM report_branding WHERE owner_id = ?', [owner]);
         guard();
         // Patient-delete triggers may append events; clear owned history last.
+        await tx.runAsync('INSERT INTO activity_clear_permits(owner_id) VALUES(?)', [owner]);
         await tx.runAsync('DELETE FROM activity_events WHERE owner_id = ?', [owner]);
+        await tx.runAsync('DELETE FROM activity_clear_permits WHERE owner_id = ?', [owner]);
         guard();
       });
     },

@@ -9,6 +9,7 @@ import { buildSessionReport } from '../features/tests/sessionReport';
 import { shareGeneratedPdf } from '../features/tests/reportSharingFlow';
 import { brandingDatabase } from './brandingDatabase';
 import { activityDatabase } from './activityDatabase';
+import { readSharedPatientSession } from './clinicPatients';
 
 let busy = false;
 function reportDirectory() { return new Directory(Paths.cache, 'session-reports'); }
@@ -20,23 +21,25 @@ function cleanReportCache() {
   }
 }
 
-/** @param {{ownerId: string, sessionId: string, mode: 'print' | 'share', isCurrent: () => boolean, reporter?: import('../features/auth/reportBranding').ReportBranding}} options */
-export async function exportSessionReport({ ownerId, sessionId, mode, isCurrent, reporter = {} }) {
+/** @param {{ownerId: string, sessionId: string, clinicPatient?:string, mode: 'print' | 'share', isCurrent: () => boolean, reporter?: import('../features/auth/reportBranding').ReportBranding}} options */
+export async function exportSessionReport({ ownerId, sessionId, clinicPatient, mode, isCurrent, reporter = {} }) {
   if (busy) throw new Error(t("Một báo cáo khác đang được xử lý. Hãy chờ rồi thử lại."));
   if (Platform.OS === 'web') throw new Error(t("Hãy xuất PDF trên ứng dụng điện thoại."));
   busy = true;
   const language = getLanguage();
   try {
     cleanReportCache();
-    const session = await sessionDatabase.get(ownerId, sessionId);
+    const shared = clinicPatient ? await readSharedPatientSession(clinicPatient, sessionId) : null;
+    const session = clinicPatient ? shared?.session : await sessionDatabase.get(ownerId, sessionId);
     if (!session || !isCurrent()) throw new Error(t("Phiên không còn tồn tại hoặc tài khoản đã thay đổi."));
-    const patient = session.patient_id ? await getPatient(ownerId, session.patient_id) : null;
+    if (clinicPatient && session.status !== 'completed') throw new Error(t("Không xuất được báo cáo. Hãy thử lại."));
+    const patient = clinicPatient ? shared?.patient ?? null : session.patient_id ? await getPatient(ownerId, session.patient_id) : null;
     if (session.patient_id && !patient) throw new Error(t("Hồ sơ bệnh nhân đã bị xóa."));
     const logoData = await brandingDatabase.getLogo(ownerId);
     const html = buildSessionReport(session, patient, new Date(), { ...reporter, logoData }, language);
     if (!isCurrent()) return;
     if (mode === 'print') {
-      await activityDatabase.appendReport(ownerId, 'pdf_preview_requested', sessionId);
+      if (!clinicPatient) await activityDatabase.appendReport(ownerId, 'pdf_preview_requested', sessionId);
       if (!isCurrent()) return;
       await Print.printAsync({ html, margins: { top: 36, bottom: 36, left: 36, right: 36 } });
     } else {
@@ -49,9 +52,9 @@ export async function exportSessionReport({ ownerId, sessionId, mode, isCurrent,
           const file = new File(uri);
           if (!file.exists || file.size === 0) throw new Error(t("Không tạo được file PDF. Hãy thử lại."));
           if (!isCurrent()) return;
-          await activityDatabase.appendReport(ownerId, 'pdf_created', sessionId);
+          if (!clinicPatient) await activityDatabase.appendReport(ownerId, 'pdf_created', sessionId);
           if (!isCurrent()) return;
-          await activityDatabase.appendReport(ownerId, 'pdf_share_requested', sessionId);
+          if (!clinicPatient) await activityDatabase.appendReport(ownerId, 'pdf_share_requested', sessionId);
           if (!isCurrent()) return;
           await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: t("Lưu hoặc chia sẻ báo cáo PDF") });
         },

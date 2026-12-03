@@ -62,14 +62,17 @@ export function ProfileLogo({ ownerId, disabled = false }) {
           temporary.push(output.uri);
           next = `data:image/png;base64,${output.base64 || ''}`;
         } finally { rendered?.release(); context.release(); }
-        if (!isReportLogo(next)) throw new Error(t("Ảnh này quá lớn hoặc không đọc được. Hãy chọn logo khác."));
+        if (!isReportLogo(next)) {
+          if (current()) setError(t("Ảnh này quá lớn hoặc không đọc được. Hãy chọn logo khác."));
+          return;
+        }
       }
       if (!current()) return;
       if (remove) await brandingDatabase.removeLogo(ownerId);
       else await brandingDatabase.setLogo(ownerId, next);
       if (current()) { setLogo(next); setMessage(remove ? t("Đã gỡ logo trên thiết bị này.") : t("Đã lưu logo trên thiết bị này.")); }
-    } catch (failure) {
-      if (current()) setError(failure instanceof Error ? failure.message : t("Không cập nhật được logo. Hãy thử lại."));
+    } catch {
+      if (current()) setError(t("Không cập nhật được logo. Hãy thử lại."));
     } finally {
       for (const uri of temporary) {
         try { if (uri.startsWith(Paths.cache.uri)) { const file = new File(uri); if (file.exists) file.delete(); } } catch { /* Cache is also reclaimed by the operating system. */ }
@@ -95,7 +98,7 @@ export function ProfileLogo({ ownerId, disabled = false }) {
 }
 const styles = StyleSheet.create({
   panel: { padding: 16, borderRadius: 18, borderWidth: 1, borderColor: colors.border, gap: 12, backgroundColor: colors.surface },
-  title: { color: colors.text, fontSize: 18, fontWeight: '700' }, body: { color: colors.muted, fontSize: 14, lineHeight: 22 },
+  title: { color: colors.text, fontSize: 18, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 22 },
   preview: { height: 112, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   image: { width: '90%', height: 88 },
 });

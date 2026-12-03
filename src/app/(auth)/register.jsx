@@ -74,7 +74,7 @@ export default function RegisterScreen() {
 
   return <AccountScreen title={stage === 'register' ? t("Tạo tài khoản") : t("Xác nhận email")} step={stage === 'register' ? t("Bước 1 / 2 · Thông tin tài khoản") : t("Bước 2 / 2 · Xác nhận email")} subtitle={stage === 'register' ? t("Tạo tài khoản để quản lý hồ sơ và lưu lượt kiểm tra.") : t("Nhập mã trong email để hoàn tất đăng ký. Kiểm tra cả thư rác nếu chưa thấy thư.")}>
     <AuthSetupNotice />
-    <View style={styles.group}>
+    <View style={styles.form}>
       <AccountField label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="ban@example.com" editable={!form.busy}
         returnKeyType={stage === 'register' ? 'next' : 'done'} submitBehavior="submit" onSubmitEditing={() => { if (stage === 'register') nameInput.current?.focus(); }} />
       {stage === 'register' ? <>
@@ -82,11 +82,14 @@ export default function RegisterScreen() {
         <AccountField label={t("Mật khẩu")} inputRef={passwordInput} password value={password} onChangeText={setPassword} textContentType="newPassword" autoComplete="new-password" placeholder={t("Tạo mật khẩu")} editable={!form.busy} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => confirmationInput.current?.focus()} />
         <Text style={styles.body}>{t("Sử dụng ít nhất 8 ký tự.")}</Text>
         <AccountField label={t("Nhập lại mật khẩu")} inputRef={confirmationInput} password value={confirmation} onChangeText={setConfirmation} textContentType="newPassword" autoComplete="new-password" placeholder={t("Nhập lại mật khẩu vừa tạo")} editable={!form.busy} returnKeyType="go" onSubmitEditing={register} />
-      </> : <AccountField label={t("Mã xác nhận")} value={token} onChangeText={setToken} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder={t("Nhập mã")} maxLength={10} editable={!form.busy} style={styles.otp} />}
+      </> : <AccountField label={t("Mã xác nhận")} value={token} onChangeText={value => { setToken(value); form.setError(''); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder={t("Nhập mã")} maxLength={10} editable={!form.busy} style={styles.otp} returnKeyType="go" onSubmitEditing={verify} />}
+      <Notice error>{form.error}</Notice><Notice>{form.message}</Notice>
+      <Button onPress={stage === 'register' ? register : verify} loading={form.busy} disabled={!auth.isConfigured}>{stage === 'register' ? t("Tạo tài khoản") : t("Xác nhận và tiếp tục")}</Button>
     </View>
-    <Notice error>{form.error}</Notice><Notice>{form.message}</Notice>
-    <Button onPress={stage === 'register' ? register : verify} loading={form.busy} disabled={!auth.isConfigured}>{stage === 'register' ? t("Tạo tài khoản") : t("Xác nhận và tiếp tục")}</Button>
     {stage === 'verify' ? <ResendLink key={nextSend} deadline={nextSend} busy={form.busy || !auth.isConfigured} onPress={resend} /> : <AccountLink disabled={form.busy} onPress={() => { setStage('verify'); form.setError(''); form.setMessage(''); }}>{t("Đã có mã? Xác nhận email")}</AccountLink>}
+    {stage === 'verify' ? <AccountLink disabled={form.busy} onPress={() => {
+      setStage('register'); setToken(''); form.setError(''); form.setMessage('');
+    }}>{t('Quay lại đăng ký')}</AccountLink> : null}
     <View style={styles.divider} />
     <AccountLink disabled={form.busy} onPress={() => router.replace('/login')}>{t("Đã có tài khoản? Đăng nhập")}</AccountLink>
   </AccountScreen>;

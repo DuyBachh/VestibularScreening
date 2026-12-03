@@ -8,7 +8,9 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.duybachh.vestibularscreening",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +18,10 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -24,8 +29,18 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-secure-store",
-      "expo-sqlite",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Cho phép mở khóa phiên VestibularScreening bằng Face ID."
+        }
+      ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-camera",
@@ -36,7 +51,33 @@
         }
       ],
       "expo-sharing",
-      ["expo-image-picker", { "photosPermission": "Cho phép chọn ảnh logo cơ sở để đưa vào báo cáo PDF.", "microphonePermission": false }]
-    ]
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Cho phép VestibularScreening phát hiện điện thoại rung trong lượt đo mắt."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép chọn ảnh logo cơ sở để đưa vào báo cáo PDF.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-background-task",
+      "expo-mail-composer",
+      "expo-font"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "1b1b056e-a673-470f-a0b2-06a3555b4409"
+      }
+    },
+    "owner": "bachbach123"
   }
 }

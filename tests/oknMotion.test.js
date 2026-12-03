@@ -5,18 +5,18 @@ import { oknMotionPlan, oknStripeCount, OKN_STRIPE_WIDTH, OKN_SPEED } from '../s
 test('OKN moves continuously right then left at the exact halfway boundary', () => {
   const beginning = oknMotionPlan(0);
   assert.equal(beginning.start, 0);
-  assert.deepEqual(beginning.steps, [{ toValue: 450, duration: 15000 }, { toValue: 0, duration: 15000 }]);
-  assert.ok(oknMotionPlan(14999).start < oknMotionPlan(15000).start);
-  assert.ok(oknMotionPlan(15001).start < oknMotionPlan(15000).start);
-  assert.deepEqual(oknMotionPlan(15000).steps, [{ toValue: 0, duration: 15000 }]);
-  assert.deepEqual(oknMotionPlan(30000), { start: 0, steps: [] });
+  assert.deepEqual(beginning.steps, [{ toValue: 900, duration: 30000 }, { toValue: 0, duration: 30000 }]);
+  assert.ok(oknMotionPlan(29999).start < oknMotionPlan(30000).start);
+  assert.ok(oknMotionPlan(30001).start < oknMotionPlan(30000).start);
+  assert.deepEqual(oknMotionPlan(30000).steps, [{ toValue: 0, duration: 30000 }]);
+  assert.deepEqual(oknMotionPlan(60000), { start: 0, steps: [] });
 });
 
 test('resume preserves position, speed and the remaining reversal schedule in both halves', () => {
-  for (const elapsed of [8200, 14999, 15000, 23000]) {
+  for (const elapsed of [8200, 29999, 30000, 43000]) {
     const plan = oknMotionPlan(elapsed);
     assert.deepEqual(oknMotionPlan(elapsed), plan);
-    assert.equal(plan.steps.reduce((total, step) => total + step.duration, 0), 30000 - elapsed);
+    assert.equal(plan.steps.reduce((total, step) => total + step.duration, 0), 60000 - elapsed);
     let from = plan.start;
     for (const step of plan.steps) {
       assert.ok(Math.abs(Math.abs(step.toValue - from) / step.duration * 1000 - OKN_SPEED) < 0.000001);

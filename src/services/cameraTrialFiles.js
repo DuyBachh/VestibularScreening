@@ -1,4 +1,4 @@
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 
 function manifest() { return new File(Paths.document, 'camera-trial-pending.json'); }
 
@@ -20,4 +20,21 @@ export function cleanPendingTrialVideo() {
   const uri = JSON.parse(pending.textSync());
   if (typeof uri !== 'string') throw new Error('Invalid pending video');
   deleteTrialVideo(uri);
+}
+
+let startupCleanupRan = false;
+
+/** Expo Camera writes UUID-named videos to Cache/Camera before returning their URI. */
+export function cleanInterruptedCameraVideosOnLaunch() {
+  if (startupCleanupRan) return;
+  startupCleanupRan = true;
+  const cache = new Directory(Paths.cache, 'Camera');
+  if (cache.exists) {
+    const videoName = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:mov|mp4)$/i;
+    for (const entry of cache.list()) {
+      if (!(entry instanceof File) || !videoName.test(entry.name)) continue;
+      try { entry.delete(); } catch { /* Other leftovers can still be removed. */ }
+    }
+  }
+  cleanPendingTrialVideo();
 }

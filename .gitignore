@@ -44,3 +44,10 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+
+# Local documentation and exported checklists
+/docs/
+/outputs/
+/.agents/
+/.codex/
+/AGENTS.md

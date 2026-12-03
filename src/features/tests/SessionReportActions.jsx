@@ -10,8 +10,8 @@ import { colors } from '../../constants/theme';
 import { isPrintCancellation } from './sessionReport';
 import { exportBatteryReport } from '../../services/batteryReportExport';
 
-/** @param {{ ownerId: string, sessionId?: string, batteryId?: string, notesDirty: boolean, saving: boolean }} props */
-export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', notesDirty, saving }) {
+/** @param {{ ownerId: string, sessionId?: string, batteryId?: string, clinicPatient?:string, notesDirty: boolean, saving: boolean }} props */
+export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', clinicPatient, notesDirty, saving }) {
   useLanguage();
   const auth = useAuth();
   const [working, setWorking] = useState(false);
@@ -38,12 +38,12 @@ export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', 
       const metadata = auth.session?.user.user_metadata;
       const reporter = { fullName: metadata?.full_name, specialty: metadata?.specialty, workplace: metadata?.workplace };
       if (batteryId) await exportBatteryReport({ ownerId, batteryId, mode, isCurrent, reporter });
-      else await exportSessionReport({ ownerId, sessionId, mode, isCurrent, reporter });
+      else await exportSessionReport({ ownerId, sessionId, clinicPatient, mode, isCurrent, reporter });
       if (isCurrent()) setMessage(mode === 'share' ? t("Đã đóng bảng chia sẻ. Nếu đã chọn Lưu vào Tệp, bạn có thể mở file từ ứng dụng Tệp.") : t("Đã đóng cửa sổ xem / in báo cáo."));
     } catch (failure) {
       if (isCurrent()) {
         if (mode === 'print' && isPrintCancellation(failure)) setMessage(t("Đã đóng cửa sổ xem / in. Chưa gửi lệnh in."));
-        else setError(failure instanceof Error ? failure.message : t("Không xuất được báo cáo. Hãy thử lại."));
+        else setError(t("Không xuất được báo cáo. Hãy thử lại."));
       }
     } finally {
       lock.current = false;
@@ -62,5 +62,5 @@ export function SessionReportActions({ ownerId, sessionId = '', batteryId = '', 
   </View>;
 }
 const styles = StyleSheet.create({ panel: { padding: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 12 },
-  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 }, error: { color: colors.danger, fontSize: 15, lineHeight: 23 },
+  title: { color: colors.text, fontSize: 20, fontWeight: '700' }, body: { color: colors.muted, fontSize: 16, lineHeight: 23 }, error: { color: colors.danger, fontSize: 16, lineHeight: 23 },
 });

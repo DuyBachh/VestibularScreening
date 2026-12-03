@@ -8,7 +8,7 @@ import { t, getLanguage, getLocale, setLanguage, subscribeLanguage, genderLabel 
 import { languagePreference, LANGUAGE_KEY } from '../src/features/language/languagePreference.js';
 import { GENDERS, validatePatient } from '../src/features/patients/patientValidation.js';
 import { supportedTests } from '../src/features/tests/catalog.js';
-import { testPresentation } from '../src/features/tests/testPresentation.js';
+import { testInstructionTitle } from '../src/features/tests/testPresentation.js';
 import { getGuideCategories } from '../src/features/guide/guideTopics.js';
 import { buildSessionReport } from '../src/features/tests/sessionReport.js';
 
@@ -58,14 +58,14 @@ test('translation preserves user values, whitespace and placeholder-looking inpu
 test('all six exercise instructions and guide topics switch without changing IDs or source data', () => {
   setLanguage('vi');
   const ids = supportedTests.map((item) => item.id);
-  const original = testPresentation('anti-saccade').title;
+  const original = testInstructionTitle('anti-saccade');
   try {
     setLanguage('en');
-    for (const exercise of supportedTests) assert.doesNotMatch(testPresentation(exercise.id).title, /[À-ỹ]/);
+    for (const exercise of supportedTests) assert.doesNotMatch(testInstructionTitle(exercise.id), /[À-ỹ]/);
     assert.equal(getGuideCategories()[0].label, 'Get started');
     assert.deepEqual(supportedTests.map((item) => item.id), ids);
     setLanguage('vi');
-    assert.equal(testPresentation('anti-saccade').title, original);
+    assert.equal(testInstructionTitle('anti-saccade'), original);
     assert.equal(getGuideCategories()[0].label, 'Bắt đầu');
   } finally { setLanguage('vi'); }
 });

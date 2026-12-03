@@ -8,6 +8,19 @@ const session = { id: 's_test', patient_id: 'p_test', patient_name: 'Nguyễn An
 const patient = { id: 'p_test', code: 'BN-01', name: 'Nguyễn An', birth_date: '2000-02-29', gender: 'Nam', notes: '', created_at: '', updated_at: '' };
 const now = new Date('2026-11-10T09:00:00Z');
 
+test('PDF uses the saved reference snapshot and leaves older results unclassified', () => {
+  const result = { total: 100, valid: 95, cues: 0, validCues: 0, latencyMs: null, metrics: { pursuitGain: 0.8 } };
+  const reference = JSON.stringify([{ id: 'fixture', name: 'Fixture population', source: 'Fixture <source>', version: '2026.1',
+    ranges: [{ test: 'smooth-pursuit', metric: 'pursuitGain', unit: '', min: 0.7, max: 0.9 }] }]);
+  const report = (eyeResult) => buildSessionReport({ ...session, eye_result: JSON.stringify(eyeResult) }, patient, now, {}, 'en');
+  const saved = report({ ...result, reference });
+  assert.match(saved, /Fixture population · fixture · Fixture &lt;source&gt; · 2026\.1/);
+  assert.match(saved, /0\.7–0\.9/);
+  const older = report(result);
+  assert.match(older, /Insufficient reference data/);
+  assert.doesNotMatch(older, /Fixture population|0\.7–0\.9/);
+});
+
 test('vertical report names the correct exercise and preserves actual duration and notes', () => {
   const html = buildSessionReport({ ...session, test_id: 'vertical-saccades', notes: 'Dọc <mẫu>' }, patient, now);
   assert.ok(html.includes('Vertical Saccades'));

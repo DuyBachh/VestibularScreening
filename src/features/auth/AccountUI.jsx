@@ -5,16 +5,19 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Field } from '../../components/Field';
-import { colors } from '../../constants/theme';
+import { colors, typography, radius, spacing, minimumTouchSize } from '../../constants/theme';
 
-/** @param {{title: string, subtitle: string, step?: string, children: import('react').ReactNode}} props */
-export function AccountScreen({ title, subtitle, step, children }) {
+/** @param {{title: string, subtitle: string, step?: string, entry?: boolean, children: import('react').ReactNode}} props */
+export function AccountScreen({ title, subtitle, step, entry = false, children }) {
   useLanguage();
-  return <SafeAreaView edges={['left', 'right', 'bottom']} style={accountStyles.safe}>
+  return <SafeAreaView edges={entry ? ['top', 'left', 'right', 'bottom'] : ['left', 'right', 'bottom']} style={accountStyles.safe}>
     <KeyboardAvoidingView style={{ flex: 1 }} enabled={Platform.OS === 'android'} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="automatic" contentContainerStyle={accountStyles.content}>
-        <LanguageSwitch />
-        <View style={accountStyles.heading}><Text style={accountStyles.brand}>VESTIBULAR SCREENING</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" alwaysBounceVertical={false} automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="automatic" contentContainerStyle={accountStyles.content}>
+        <View style={accountStyles.topRow}>
+          <Text style={accountStyles.brand}>Vestibular Screening</Text>
+          <LanguageSwitch showLabel={false} />
+        </View>
+        <View style={accountStyles.heading}>
           {step ? <Text style={accountStyles.step}>{step}</Text> : null}
           <Text accessibilityRole="header" style={accountStyles.title}>{title}</Text><Text style={accountStyles.body}>{subtitle}</Text>
         </View>
@@ -29,7 +32,11 @@ export function AccountScreen({ title, subtitle, step, children }) {
 export function AccountField({ onFocus, onBlur, inputContainerStyle, ...props }) {
   useLanguage();
   const [focused, setFocused] = useState(false);
-  return <Field {...props} inputContainerStyle={[accountStyles.input, focused && accountStyles.focused, inputContainerStyle]}
+  return <Field {...props}
+    clearButtonMode="never"
+    clearTextOnFocus={false}
+    selectTextOnFocus={false}
+    inputContainerStyle={[accountStyles.input, focused && accountStyles.focused, inputContainerStyle]}
     onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }} />;
 }
 
@@ -58,12 +65,15 @@ export function ResendLink({ deadline, busy, onPress }) {
 }
 
 export const accountStyles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#FAFCFD' }, content: { width: '100%', maxWidth: 488, alignSelf: 'center', flexGrow: 1, padding: 24, gap: 20 },
-  heading: { gap: 8, paddingBottom: 6 }, brand: { color: colors.primary, fontSize: 12, letterSpacing: 1.3, fontWeight: '700', marginBottom: 10 },
-  step: { color: colors.primary, fontSize: 13, fontWeight: '600' }, title: { color: colors.text, fontSize: 30, lineHeight: 38, fontWeight: '700' }, body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
-  input: { borderWidth: 1.5, borderColor: '#CBD5DF', backgroundColor: colors.surface, borderRadius: 14 }, focused: { borderColor: colors.primary },
+  safe: { flex: 1, backgroundColor: colors.background }, content: { width: '100%', maxWidth: 488, alignSelf: 'center', flexGrow: 1, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, gap: spacing.md },
+  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  heading: { gap: spacing.sm }, brand: { color: colors.primary, ...typography.label, fontWeight: '700', flexShrink: 1 },
+  step: { color: colors.primary, ...typography.label, fontWeight: '600' }, title: { color: colors.text, ...typography.heading, fontWeight: '700' }, body: { color: colors.muted, ...typography.body },
+  form: { padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.divider, backgroundColor: colors.surface, borderRadius: radius.surface, borderCurve: 'continuous' },
+  recipient: { padding: spacing.md, gap: spacing.xs, backgroundColor: colors.tint, borderRadius: radius.control },
+  input: { borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.control }, focused: { borderColor: colors.primary },
   group: { gap: 16 }, section: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  link: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center' }, linkText: { color: colors.primary, fontSize: 15, lineHeight: 23, fontWeight: '600', textAlign: 'center' },
-  divider: { height: 1, backgroundColor: '#DCE4EB' }, footer: { color: colors.muted, fontSize: 12, lineHeight: 19, textAlign: 'center', paddingTop: 12 },
-  otp: { fontSize: 26, letterSpacing: 6, fontVariant: ['tabular-nums'], minHeight: 64 },
+  link: { minHeight: minimumTouchSize, paddingVertical: 10, paddingHorizontal: 4, justifyContent: 'center', alignItems: 'center' }, linkText: { color: colors.primary, ...typography.body, fontWeight: '600', textAlign: 'center' },
+  divider: { height: 1, backgroundColor: colors.divider }, footer: { color: colors.muted, ...typography.label, textAlign: 'center' },
+  otp: { fontSize: 26, fontVariant: ['tabular-nums'], minHeight: 64 },
 });

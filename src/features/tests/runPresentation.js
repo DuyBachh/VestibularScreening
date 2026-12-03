@@ -15,4 +15,9 @@ export function runPresentation({ status, withCamera, cameraBusy, cameraError, f
   };
 }
 /** @param {number} seconds */
-export function runClock(seconds) { return `00:${String(Math.min(30, Math.max(0, Math.ceil(Number.isFinite(seconds) ? seconds : 30)))).padStart(2, '0')}`; }
+export function runClock(seconds) {
+  const total = Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : 0;
+  const minutes = String(Math.floor(total / 60)).padStart(2, '0');
+  const remainder = String(total % 60).padStart(2, '0');
+  return `${minutes}:${remainder}`;
+}

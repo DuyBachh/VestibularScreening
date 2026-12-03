@@ -22,7 +22,7 @@ export async function exportBatteryReport({ ownerId, batteryId, mode, isCurrent,
     const battery = await batteryDatabase.get(ownerId, batteryId);
     if (!battery || !isCurrent()) throw new Error(t('Chuỗi không còn tồn tại hoặc hồ sơ đã thay đổi.'));
     const logoData = await brandingDatabase.getLogo(ownerId);
-    const html = buildBatteryReport(battery, { ...reporter, logoData }, language);
+    const html = buildBatteryReport(battery, { ...reporter, logoData }, language, new Date());
     if (!isCurrent()) return;
     if (mode === 'print') {
       await activityDatabase.appendReport(ownerId, 'pdf_preview_requested', batteryId, 'battery');

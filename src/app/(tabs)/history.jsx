@@ -1,6 +1,1 @@
-import { useLanguage } from '../../features/language/LanguageProvider';
-import { SessionHistoryScreen } from '../../features/tests/SessionHistoryScreen';
-export default function HistoryScreen() {
-  useLanguage();
-  return <SessionHistoryScreen />;
-}
+export { SessionHistoryScreen as default } from '../../features/tests/SessionHistoryScreen';

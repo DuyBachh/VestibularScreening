@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdtempSync, unlinkSync, rmdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ACTIVITY_SCHEMA, createActivityRepository } from '../src/services/activityRepository.js';
+import { ACTIVITY_SCHEMA, ACTIVITY_WRITE_GUARDS, RUN_ACTIVITY_MIGRATION, createActivityRepository } from '../src/services/activityRepository.js';
 import { createSessionRepository } from '../src/services/sessionRepository.js';
 import { createAccountDataRepository } from '../src/services/accountDataRepository.js';
 import { SESSION_SCHEMA } from '../src/features/tests/sessionData.js';
@@ -173,5 +173,77 @@ test('battery PDF events identify one owned sequence and respect patient trash',
     await assert.rejects(repo.appendReport('a', 'pdf_share_requested', 'b_test', 'battery'));
     const rows = await repo.list('a', { category: 'report' });
     assert.deepEqual(rows.map(row => [row.event, row.target_id]), [['pdf_created', 'battery/b_test']]);
+  } finally { db.close(); }
+});
+
+test('migration keeps history and records start and cancellation once per run', async () => {
+  const { db, repo } = fixture();
+  try {
+    patient(db);
+    const before = await repo.list('a');
+    db.exec(RUN_ACTIVITY_MIGRATION);
+    assert.deepEqual(await repo.list('a'), before);
+    db.exec("INSERT INTO pending_runs(id,owner_id,test_id,started_at,updated_at,camera_status) VALUES('run1','a','smooth-pursuit','start','start','not_used')");
+    db.exec("UPDATE pending_runs SET status='cancelled', ended_at='end' WHERE id='run1'");
+    db.exec("UPDATE pending_runs SET status='cancelled' WHERE id='run1'");
+    const rows = await repo.list('a', { category: 'session' });
+    assert.deepEqual(rows.map(r => [r.event,r.target_id,r.occurred_at]), [['run_cancelled','run1','end'],['run_started','run1','start']]);
+    assert.deepEqual(await repo.list('b'), []);
+  } finally { db.close(); }
+});
+
+test('account activity stays with its owner through sign-out and is removed by local clear', async () => {
+  const { db, repo, account } = fixture();
+  try {
+    await repo.appendAccount('a', 'signed_in');
+    await repo.appendAccount('b', 'signed_in');
+    await repo.appendAccount('a', 'signed_out');
+    const rows = await repo.list('a', { category: 'account' });
+    assert.deepEqual(rows.map(row => [row.event,row.target_id]), [['signed_out',''],['signed_in','']]);
+    await account.clear('a', () => true);
+    assert.equal((await repo.list('a')).length, 0);
+    assert.equal((await repo.list('b')).length, 1);
+  } finally { db.close(); }
+});
+
+test('guard migration preserves history and blocks editing while allowing owner data clear', async () => {
+  const { db, repo, sessions, account } = fixture();
+  try {
+    await repo.appendAccount('a', 'signed_in');
+    const before = await repo.list('a');
+    db.exec(ACTIVITY_WRITE_GUARDS);
+    assert.deepEqual(await repo.list('a'), before);
+    assert.throws(() => db.exec("UPDATE activity_events SET occurred_at='rewritten'"), /append-only/);
+    assert.throws(() => db.exec('DELETE FROM activity_events'), /only be cleared/);
+    assert.throws(() => db.exec("INSERT OR REPLACE INTO activity_events SELECT id,owner_id,'signed_out',category,target_id,occurred_at FROM activity_events"), /append-only/);
+    await repo.appendAccount('b', 'signed_in');
+    await sessions.save('a', { ...draft('camera', null), eyeResult: { total: 20, valid: 20, latencyMs: null, cues: 0, validCues: 0 } }, '');
+    await sessions.save('a', { ...draft('camera', null), eyeResult: { total: 20, valid: 20, latencyMs: null, cues: 0, validCues: 0 } }, '');
+    assert.deepEqual((await repo.list('a', { category: 'session' })).map(row => row.event), ['session_saved', 'run_started']);
+    await account.clear('a', () => true);
+    assert.equal((await repo.list('a')).length, 0);
+    assert.equal((await repo.list('b')).length, 1);
+    assert.deepEqual(db.prepare('SELECT * FROM activity_clear_permits').all(), []);
+  } finally { db.close(); }
+});
+
+test('unsaved camera runs log start and cancellation only once and remain scoped to the account', async () => {
+  const { db, repo, sessions } = fixture();
+  const run = { id: 's_camera', startedAt: '2026-11-18T08:00:00Z' };
+  try {
+    db.exec(ACTIVITY_WRITE_GUARDS);
+    await repo.appendCameraRun('a', 'run_started', run, () => true);
+    await repo.appendCameraRun('a', 'run_started', run, () => true);
+    await repo.appendCameraRun('a', 'run_cancelled', run, () => true);
+    await repo.appendCameraRun('a', 'run_cancelled', run, () => true);
+    await repo.appendCameraRun('b', 'run_started', run, () => false);
+    assert.deepEqual((await repo.list('a')).map(row => row.event), ['run_cancelled', 'run_started']);
+    assert.deepEqual(await repo.list('b'), []);
+    assert.equal(await sessions.get('a', run.id), null);
+    const saved = { id: 's_saved', startedAt: run.startedAt };
+    await repo.appendCameraRun('a', 'run_started', saved, () => true);
+    await sessions.save('a', { ...draft(saved.id, null), eyeResult: { total: 20, valid: 20, latencyMs: null, cues: 0, validCues: 0 } }, '');
+    await repo.appendCameraRun('a', 'run_cancelled', saved, () => true);
+    assert.deepEqual((await repo.list('a')).filter(row => row.target_id === saved.id).map(row => row.event), ['session_saved', 'run_started']);
   } finally { db.close(); }
 });

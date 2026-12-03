@@ -143,9 +143,9 @@ const styles = StyleSheet.create({
   content: { padding: 22, gap: 16, maxWidth: 700, width: '100%', alignSelf: 'center' },
   badge: { color: colors.primary, fontSize: 13, fontWeight: '700' },
   title: { color: colors.text, fontSize: 27, fontWeight: '700' },
-  body: { color: colors.muted, fontSize: 16, lineHeight: 25 },
+  body: { color: colors.muted, fontSize: 17, lineHeight: 25 },
   panel: { gap: 14, padding: 18, backgroundColor: colors.surface, borderRadius: 16 },
   preview: { aspectRatio: 3 / 4, maxHeight: 400, width: '100%', borderRadius: 20, overflow: 'hidden', backgroundColor: '#102A43' },
   status: { color: colors.primary, fontSize: 17, fontWeight: '700' },
-  error: { color: colors.danger, fontSize: 16, lineHeight: 25 },
+  error: { color: colors.danger, fontSize: 17, lineHeight: 25 },
 });

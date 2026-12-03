@@ -10,7 +10,8 @@ import { AuthSetupNotice } from '../../features/auth/AuthFeedback';
 import { useAuth } from '../../features/auth/AuthProvider';
 import { useAuthForm } from '../../features/auth/useAuthForm';
 import { normalizeEmail, validateEmail, validateOtp } from '../../features/auth/validation';
-import { requireSupabase } from '../../services/supabase';
+import { checkPasswordAccount, requireSupabase } from '../../services/supabase';
+import { createURL } from 'expo-linking';
 
 export default function ForgotPasswordScreen() {
   useLanguage();
@@ -21,6 +22,7 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [token, setToken] = useState('');
   const [nextSend, setNextSend] = useState(0);
+  const [recipient, setRecipient] = useState('');
   if (auth.recovery) return <Redirect href="/reset-password" />;
 
   function sendEmail() {
@@ -30,11 +32,21 @@ export default function ForgotPasswordScreen() {
     if (Date.now() < nextSend) { form.setError(t("Vui lòng đợi đủ 60 giây trước khi yêu cầu email tiếp theo.")); return; }
     Keyboard.dismiss();
     void form.run(async () => {
-      const { error: failure } = await requireSupabase().auth.resetPasswordForEmail(normalizeEmail(email));
+      const address = normalizeEmail(email);
+      const exists = await checkPasswordAccount(address);
+      if (exists === false) {
+        setToken('');
+        setStage('email');
+        throw { code: 'user_not_found' };
+      }
+      const { error: failure } = await requireSupabase().auth.resetPasswordForEmail(address, { redirectTo: createURL('reset-password') });
       if (failure) throw failure;
       setNextSend(Date.now() + 60_000);
+      setRecipient(address);
       setStage('verify');
-      form.setMessage(t("Nếu email có tài khoản, dịch vụ sẽ gửi email khôi phục. Kiểm tra hộp thư và thư rác, rồi nhập mã bên dưới."));
+      form.setMessage(exists === null
+        ? t('Nếu email có tài khoản, hãy mở liên kết trong email khôi phục hoặc nhập mã bên dưới.')
+        : t('Hãy mở liên kết trong email khôi phục hoặc nhập mã bên dưới.'));
     });
   }
 
@@ -51,17 +63,23 @@ export default function ForgotPasswordScreen() {
 
   return <AccountScreen title={stage === 'email' ? t("Quên mật khẩu?") : t("Nhập mã khôi phục")} step={stage === 'email' ? t("Bước 1 / 3 · Nhận mã") : t("Bước 2 / 3 · Xác nhận mã")} subtitle={stage === 'email' ? t("Nhập email tài khoản để nhận mã đặt lại mật khẩu.") : t("Kiểm tra hộp thư và thư rác, rồi nhập mã từ email khôi phục.")}>
     <AuthSetupNotice />
-    <View style={styles.group}>
-      <AccountField label={t("Email tài khoản")} value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="ban@example.com" editable={!form.busy} returnKeyType="go" onSubmitEditing={stage === 'email' ? sendEmail : undefined} />
-      {stage === 'verify' ? <AccountField label={t("Mã khôi phục")} value={token} onChangeText={setToken} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder={t("Nhập mã")} maxLength={10} editable={!form.busy} style={styles.otp} /> : null}
+    <View style={styles.form}>
+      {stage === 'verify' && recipient ? <View style={styles.recipient}>
+        <Text style={styles.body}>{t('Email tài khoản')}</Text>
+        <Text selectable style={styles.section}>{recipient}</Text>
+      </View> : <AccountField label={t("Email tài khoản")} value={email} onChangeText={value => { setEmail(value); form.setError(''); }} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="ban@example.com" editable={!form.busy} returnKeyType={stage === 'email' ? 'go' : 'done'} onSubmitEditing={stage === 'email' ? sendEmail : undefined} />}
+      {stage === 'verify' ? <AccountField label={t("Mã khôi phục")} value={token} onChangeText={value => { setToken(value); form.setError(''); }} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder={t("Nhập mã")} maxLength={10} editable={!form.busy} style={styles.otp} returnKeyType="go" onSubmitEditing={verify} /> : null}
+      <Notice error>{form.error}</Notice><Notice>{form.message}</Notice>
+      <Button onPress={stage === 'email' ? sendEmail : verify} loading={form.busy} disabled={!auth.isConfigured}>{stage === 'email' ? t('Gửi email khôi phục') : t("Xác nhận và tiếp tục")}</Button>
     </View>
-    <Notice error>{form.error}</Notice><Notice>{form.message}</Notice>
-    <Button onPress={stage === 'email' ? sendEmail : verify} loading={form.busy} disabled={!auth.isConfigured}>{stage === 'email' ? t("Gửi mã khôi phục") : t("Xác nhận và tiếp tục")}</Button>
     {stage === 'verify' ? <>
       <ResendLink key={nextSend} deadline={nextSend} busy={form.busy || !auth.isConfigured} onPress={sendEmail} />
-      <Text style={styles.body}>{t("Sau khi xác nhận, bạn sẽ đặt mật khẩu mới ở bước tiếp theo.")}</Text>
+      <AccountLink disabled={form.busy} onPress={() => {
+        setStage('email'); setRecipient(''); setToken(''); form.setError(''); form.setMessage('');
+      }}>{t('Quay lại bước nhập email')}</AccountLink>
     </> : <AccountLink disabled={form.busy} onPress={() => { setStage('verify'); form.setError(''); form.setMessage(''); }}>{t("Tôi đã có mã khôi phục")}</AccountLink>}
     <View style={styles.divider} />
     <AccountLink disabled={form.busy} onPress={() => router.replace('/login')}>{t("Quay lại đăng nhập")}</AccountLink>
+    {stage === 'email' ? <AccountLink disabled={form.busy} onPress={() => router.replace('/register')}>{t('Tạo tài khoản')}</AccountLink> : null}
   </AccountScreen>;
 }

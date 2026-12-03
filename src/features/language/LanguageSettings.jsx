@@ -20,5 +20,5 @@ export function LanguageSettings() {
   return <View style={{ gap: 8 }}><SettingsGroup title={language === 'en' ? 'Language / Ngôn ngữ' : 'Ngôn ngữ / Language'}>
     <SettingsRow title="Tiếng Việt" subtitle={language === 'vi' ? '✓ Đang chọn' : 'Vietnamese'} disabled={saving} onPress={() => { void choose('vi'); }} />
     <SettingsRow title="English" subtitle={language === 'en' ? '✓ Selected' : 'Tiếng Anh'} disabled={saving} onPress={() => { void choose('en'); }} />
-  </SettingsGroup>{error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 14, lineHeight: 22 }}>{language === 'en' ? 'Could not save the language. Your previous selection is unchanged. Try again.' : 'Chưa lưu được ngôn ngữ. Lựa chọn trước vẫn giữ nguyên. Hãy thử lại.'}</Text> : null}</View>;
+  </SettingsGroup>{error ? <Text accessibilityRole="alert" style={{ color: colors.danger, fontSize: 15, lineHeight: 22 }}>{language === 'en' ? 'Could not save the language. Your previous selection is unchanged. Try again.' : 'Chưa lưu được ngôn ngữ. Lựa chọn trước vẫn giữ nguyên. Hãy thử lại.'}</Text> : null}</View>;
 }

@@ -1,3 +1,4 @@
+import { fitsRunDuration, isSupportedDuration, LEGACY_DURATION_MS, MAX_TEST_DURATION_MS } from '../features/tests/testDuration.js';
 import { t } from '../features/language/language.js';
 import { supportedTests } from '../features/tests/catalog.js';
 import { resolveBatteryItem } from '../features/tests/batteryRecord.js';
@@ -10,7 +11,7 @@ CREATE TABLE IF NOT EXISTS battery_runs (
 CREATE TABLE IF NOT EXISTS battery_items (
   owner_id TEXT NOT NULL,battery_id TEXT NOT NULL,ordinal INTEGER NOT NULL CHECK(ordinal BETWEEN 0 AND 5),test_id TEXT NOT NULL,session_id TEXT UNIQUE,
   phase TEXT NOT NULL DEFAULT 'planned' CHECK(phase IN ('planned','active','completed','cancelled')),
-  elapsed_ms INTEGER NOT NULL DEFAULT 0 CHECK(elapsed_ms BETWEEN 0 AND 30000),camera_error INTEGER NOT NULL DEFAULT 0 CHECK(camera_error IN (0,1)),
+  elapsed_ms INTEGER NOT NULL DEFAULT 0 CHECK(elapsed_ms BETWEEN 0 AND ${MAX_TEST_DURATION_MS}),camera_error INTEGER NOT NULL DEFAULT 0 CHECK(camera_error IN (0,1)),
   PRIMARY KEY(owner_id,battery_id,ordinal),FOREIGN KEY(owner_id,battery_id) REFERENCES battery_runs(owner_id,id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS battery_owner_date ON battery_runs(owner_id,created_at DESC,id DESC);
@@ -22,7 +23,7 @@ END;
 `;
 /** @typedef {{id: string,owner_id: string,patient_id: string | null,patient_name: string | null,patient_code: string | null,birth_date: string | null,gender: string | null,created_at: string,ended_at: string,camera_requested: number,saved_count?: number}} BatteryRow */
 /** @typedef {BatteryRow & {items: import('../features/tests/batteryRecord.js').BatteryItem[]}} RecordedBattery */
-const ROOT = `SELECT b.*,p.name AS patient_name,p.code AS patient_code,p.birth_date,p.gender FROM battery_runs b LEFT JOIN patients p ON p.owner_id=b.owner_id AND p.id=b.patient_id`;
+const ROOT = `SELECT b.*,p.name AS patient_name,CASE WHEN p.id GLOB 'clinic:*' THEN substr(p.code,instr(p.code,'|')+1) ELSE p.code END AS patient_code,p.birth_date,p.gender FROM battery_runs b LEFT JOIN patients p ON p.owner_id=b.owner_id AND p.id=b.patient_id`;
 const ACTIVE = '(b.patient_id IS NULL OR (p.id IS NOT NULL AND p.deleted_at IS NULL))';
 /** @param {string} owner */
 function requireOwner(owner) { if (!owner?.trim()) throw new Error(t('Cần đăng nhập để quản lý chuỗi đã lưu.')); }
@@ -63,7 +64,7 @@ export function createBatteryRepository(getDatabase) {
     /** @param {string} owner @param {string} id @param {number} ordinal @param {import('../features/tests/batteryFlow.js').BatteryResult} result @param {boolean} end @param {() => boolean} isCurrent */
     async finish(owner, id, ordinal, result, end, isCurrent) {
       requireOwner(owner); guard(isCurrent);
-      if (!Number.isInteger(ordinal) || supportedTests[ordinal]?.id !== result.testId || !result.sessionId || !['completed', 'cancelled'].includes(result.status) || !Number.isInteger(result.elapsedMs) || result.elapsedMs < 0 || result.elapsedMs > 30000 || (result.status === 'completed' && result.elapsedMs !== 30000)) throw new Error(t('Kết quả trong chuỗi không hợp lệ.'));
+      if (!Number.isInteger(ordinal) || supportedTests[ordinal]?.id !== result.testId || !result.sessionId || !['completed', 'cancelled'].includes(result.status) || !isSupportedDuration(result.testId, result.plannedMs ?? LEGACY_DURATION_MS) || !fitsRunDuration(result.elapsedMs, result.status, result.plannedMs ?? LEGACY_DURATION_MS)) throw new Error(t('Kết quả trong chuỗi không hợp lệ.'));
       const db = await getDatabase(); guard(isCurrent);
       await db.withExclusiveTransactionAsync(async (tx) => {
         guard(isCurrent);
@@ -92,7 +93,7 @@ export function createBatteryRepository(getDatabase) {
     /** @param {string} owner @param {string | null} [patientId] @param {number} [offset] @returns {Promise<BatteryRow[]>} */
     async list(owner, patientId = null, offset = 0) {
       requireOwner(owner); const db = await getDatabase();
-      return db.getAllAsync(`SELECT b.*,p.name AS patient_name,p.code AS patient_code,p.birth_date,p.gender,
+      return db.getAllAsync(`SELECT b.*,p.name AS patient_name,CASE WHEN p.id GLOB 'clinic:*' THEN substr(p.code,instr(p.code,'|')+1) ELSE p.code END AS patient_code,p.birth_date,p.gender,
         (SELECT COUNT(*) FROM battery_items i JOIN test_sessions s ON s.owner_id=i.owner_id AND s.id=i.session_id AND s.test_id=i.test_id AND s.patient_id IS b.patient_id WHERE i.owner_id=b.owner_id AND i.battery_id=b.id) AS saved_count
         FROM battery_runs b LEFT JOIN patients p ON p.owner_id=b.owner_id AND p.id=b.patient_id WHERE b.owner_id=? AND ${ACTIVE} ${patientId ? 'AND b.patient_id=?' : ''} ORDER BY b.created_at DESC,b.id DESC LIMIT 30 OFFSET ?`,
       [owner, ...(patientId ? [patientId] : []), Math.max(0, Math.floor(offset))]);
@@ -105,8 +106,8 @@ export function createBatteryRepository(getDatabase) {
       await db.withExclusiveTransactionAsync(async (tx) => {
         const root = /** @type {BatteryRow | null} */ (await tx.getFirstAsync(`${ROOT} WHERE b.owner_id=? AND b.id=? AND ${ACTIVE}`, [owner, id]));
         if (!root) return;
-        const rows = await tx.getAllAsync(`SELECT i.*,s.id AS saved_id,s.status AS saved_status,s.elapsed_ms AS saved_elapsed,s.notes AS saved_notes,s.camera_status AS saved_camera,s.deleted_segments AS saved_segments,
-          d.id AS draft_id,d.status AS draft_status,d.elapsed_ms AS draft_elapsed,d.notes AS draft_notes,d.camera_status AS draft_camera,d.deleted_segments AS draft_segments
+        const rows = await tx.getAllAsync(`SELECT i.*,s.id AS saved_id,s.status AS saved_status,s.elapsed_ms AS saved_elapsed,s.notes AS saved_notes,s.camera_status AS saved_camera,s.deleted_segments AS saved_segments,s.device_model AS saved_device,s.eye_result AS saved_eye_result,
+          d.id AS draft_id,d.status AS draft_status,d.elapsed_ms AS draft_elapsed,d.notes AS draft_notes,d.camera_status AS draft_camera,d.deleted_segments AS draft_segments,d.device_model AS draft_device
           FROM battery_items i JOIN battery_runs b ON b.owner_id=i.owner_id AND b.id=i.battery_id
           LEFT JOIN test_sessions s ON s.owner_id=i.owner_id AND s.id=i.session_id AND s.test_id=i.test_id AND s.patient_id IS b.patient_id
           LEFT JOIN pending_runs d ON d.owner_id=i.owner_id AND d.id=i.session_id AND d.test_id=i.test_id AND d.patient_id IS b.patient_id

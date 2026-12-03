@@ -51,10 +51,14 @@ test('no-camera runs can resume and finish without waiting for recording work', 
 });
 
 test('remaining-time formatting preserves countdown boundaries and rejects invalid ranges', () => {
+  assert.equal(runClock(60), '01:00');
+  assert.equal(runClock(59), '00:59');
+  assert.equal(runClock(45), '00:45');
   assert.equal(runClock(30), '00:30');
   assert.equal(runClock(24), '00:24');
+  assert.equal(runClock(0.1), '00:01');
   assert.equal(runClock(0), '00:00');
   assert.equal(runClock(-1), '00:00');
-  assert.equal(runClock(100), '00:30');
-  assert.equal(runClock(NaN), '00:30');
+  assert.equal(runClock(100), '01:40');
+  assert.equal(runClock(NaN), '00:00');
 });

@@ -14,18 +14,23 @@ export function createPatientTrashRepository(getDatabase, now = Date.now) {
   }
   return {
     purgeExpired,
+    async purgeExpiredOnDevice() {
+      const db = await getDatabase();
+      await db.runAsync('DELETE FROM patients WHERE deleted_at IS NOT NULL AND deleted_at <= ?', [now() - RETENTION_MS]);
+    },
     /** @param {string} owner @param {number} offset @returns {Promise<TrashPatient[]>} */
     async list(owner, offset = 0) {
       await purgeExpired(owner);
       const db = await getDatabase();
       return db.getAllAsync(`SELECT p.*, (SELECT COUNT(*) FROM test_sessions s WHERE s.owner_id = p.owner_id AND s.patient_id = p.id) AS session_count
-        FROM patients p WHERE p.owner_id = ? AND p.deleted_at IS NOT NULL ORDER BY p.deleted_at DESC, p.id DESC LIMIT 30 OFFSET ?`, [requireOwner(owner), offset]);
+        FROM patients p WHERE p.owner_id = ? AND p.deleted_at > ? ORDER BY p.deleted_at DESC, p.id DESC LIMIT 30 OFFSET ?`, [requireOwner(owner), now() - RETENTION_MS, offset]);
     },
     /** @param {string} owner @param {string} id */
     async moveToTrash(owner, id) {
       await purgeExpired(owner);
       const db = await getDatabase();
-      const result = await db.runAsync('UPDATE patients SET deleted_at = ?, updated_at = ? WHERE owner_id = ? AND id = ? AND deleted_at IS NULL', [now(), new Date(now()).toISOString(), requireOwner(owner), id]);
+      const deletedAt = now();
+      const result = await db.runAsync('UPDATE patients SET deleted_at = ?, updated_at = ? WHERE owner_id = ? AND id = ? AND deleted_at IS NULL', [deletedAt, new Date(deletedAt).toISOString(), requireOwner(owner), id]);
       return result.changes > 0;
     },
     /** @param {string} owner @param {string} id */

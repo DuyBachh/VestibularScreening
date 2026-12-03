@@ -16,7 +16,7 @@ function fixture() {
       ('p-b','b','BN-01','Bình','','Nữ','','2026-11-01','2026-11-01'),
       ('p-c','a','BN-02','Chi','','Nữ','','2026-11-01','2026-11-01');
     ${SESSION_SCHEMA} PRAGMA user_version = 3;
-    INSERT INTO test_sessions VALUES ('old','a','p-a','smooth-pursuit','2026-11-01T08:00:00Z','2026-11-01T08:00:35Z',30000,'completed','not_used',0,'ghi chú phiên');`);
+    INSERT INTO test_sessions (id,owner_id,patient_id,test_id,started_at,ended_at,elapsed_ms,status,camera_status,deleted_segments,notes) VALUES ('old','a','p-a','smooth-pursuit','2026-11-01T08:00:00Z','2026-11-01T08:00:35Z',30000,'completed','not_used',0,'ghi chú phiên');`);
   db.exec(`BEGIN; ${PATIENT_TRASH_MIGRATION} PRAGMA user_version = 4; COMMIT;`);
   let now = Date.parse('2026-11-11T08:00:00Z');
   const adapter = { runAsync: async (sql, args) => db.prepare(sql).run(...args), getFirstAsync: async (sql, args) => db.prepare(sql).get(...args) || null, getAllAsync: async (sql, args) => db.prepare(sql).all(...args) };
@@ -81,6 +81,25 @@ test('at exactly 30 days expiry cascades only this owner expired trash, preservi
     assert.ok(f.db.prepare("SELECT * FROM patients WHERE id='p-b'").get());
     assert.ok(await f.sessions.get('a', 'anonymous'));
     assert.ok(await f.sessions.get('a', 'active'));
+  } finally { f.db.close(); }
+});
+
+test('device startup cleanup needs no owner and removes only trash whose retention has elapsed', async () => {
+  const f = fixture();
+  try {
+    await f.sessions.save('b', draft('other-owner', 'p-b'), '');
+    await f.trash.moveToTrash('a', 'p-a');
+    f.advance(1);
+    await f.trash.moveToTrash('b', 'p-b');
+    f.advance(RETENTION_MS - 1);
+    await f.trash.purgeExpiredOnDevice();
+    assert.equal(f.db.prepare("SELECT id FROM patients WHERE id='p-a'").get(), undefined);
+    assert.ok(f.db.prepare("SELECT id FROM patients WHERE id='p-b'").get());
+    assert.equal(f.db.prepare("SELECT id FROM test_sessions WHERE id='old'").get(), undefined);
+    f.advance(1);
+    await f.trash.purgeExpiredOnDevice();
+    assert.deepEqual(f.db.prepare('SELECT id FROM patients').all().map(row => row.id), ['p-c']);
+    assert.equal(f.db.prepare("SELECT id FROM test_sessions WHERE id='other-owner'").get(), undefined);
   } finally { f.db.close(); }
 });
 
